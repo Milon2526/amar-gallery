@@ -10143,10 +10143,10 @@ index 80d3001..93bbf6e 100644
        case .map:
 diff --git a/lib/widgets/navigation/amar_swipe_nav.dart b/lib/widgets/navigation/amar_swipe_nav.dart
 new file mode 100644
-index 0000000..50c3508
+index 0000000..6c754d6
 --- /dev/null
 +++ b/lib/widgets/navigation/amar_swipe_nav.dart
-@@ -0,0 +1,201 @@
+@@ -0,0 +1,204 @@
 +import 'dart:async';
 +
 +import 'package:aves/model/filters/favourite.dart';
@@ -10161,9 +10161,10 @@ index 0000000..50c3508
 +import 'package:provider/provider.dart';
 +import 'package:shared_preferences/shared_preferences.dart';
 +
-+// Amar Gallery: swipe either way goes to the next tab:
-+// Photos (0) -> Albums (1) -> Videos (2) -> Favorites (3) -> Photos.
-+// Owner request 2027-01-01.
++// Amar Gallery: swipe follows the direction pulled:
++// swipe left -> next tab, swipe right -> previous tab.
++// Order: Photos (0) -> Albums (1) -> Videos (2) -> Favorites (3).
++// Owner request 2027-01-02.
 +// plus a draggable floating button that jumps to Albums.
 +// The button lives inside the page body, so opening a photo (a new route
 +// pushed on top) hides it, and coming back shows it again.
@@ -10220,9 +10221,11 @@ index 0000000..50c3508
 +    if (delta.dx.abs() < 50 || delta.dx.abs() < delta.dy.abs() * 1.2) return;
 +    if (duration > const Duration(milliseconds: 900)) return;
 +
-+    // owner wants either swipe direction to move to the next tab,
-+    // wrapping from Favorites back to Photos
-+    final target = (index + 1) % AmarSwipeNav.sequence.length;
++    // go the way the finger pulled: left swipe (delta.dx < 0) to the
++    // next tab, right swipe (delta.dx > 0) to the previous tab,
++    // wrapping around at both ends
++    final step = delta.dx < 0 ? 1 : -1;
++    final target = (index + step) % AmarSwipeNav.sequence.length;
 +
 +    final item = AmarSwipeNav.sequence[target];
 +    context.read<PageRoutingInfo>().userTargetItem = item;
@@ -12388,7 +12391,7 @@ index 96cf26d..5350240 100644
 -  flutter: "3.50.3"
 +  flutter: ">=3.50.2"
 diff --git a/pubspec.yaml b/pubspec.yaml
-index 8384c34..32da58e 100644
+index 8384c34..18c8986 100644
 --- a/pubspec.yaml
 +++ b/pubspec.yaml
 @@ -8,12 +8,12 @@ publish_to: none
@@ -12396,7 +12399,7 @@ index 8384c34..32da58e 100644
  # - edit Play Store changelog: /whatsnew/whatsnew-en-US
  # - run `scripts/apply_version_bump.sh`
 -version: 1.15.14+188
-+version: 13.12.1+145
++version: 13.12.2+146
  
  environment:
    # this project bundles Flutter SDK via `flutter_wrapper`
