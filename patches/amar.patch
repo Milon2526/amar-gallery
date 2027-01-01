@@ -1247,10 +1247,10 @@ index 0000000..98ddd08
 +}
 diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/UpdateCheck.kt b/android/app/src/main/kotlin/deckers/thibault/aves/UpdateCheck.kt
 new file mode 100644
-index 0000000..28ae90d
+index 0000000..ff9b940
 --- /dev/null
 +++ b/android/app/src/main/kotlin/deckers/thibault/aves/UpdateCheck.kt
-@@ -0,0 +1,299 @@
+@@ -0,0 +1,304 @@
 +package deckers.thibault.aves
 +
 +import android.app.Activity
@@ -1404,6 +1404,10 @@ index 0000000..28ae90d
 +            .setTitle("Amar Gallery $tag ডাউনলোড হচ্ছে")
 +            .setView(container)
 +            .setCancelable(false)
++            // Background: close this dialog only; the download thread keeps
++            // running and the installer opens when it finishes, so the
++            // owner can keep using the gallery meanwhile.
++            .setNeutralButton("Background") { _, _ -> }
 +            .setNegativeButton("বন্ধ করো") { _, _ -> cancelled.set(true) }
 +            .show()
 +
@@ -1441,6 +1445,7 @@ index 0000000..28ae90d
 +                                if (percent != lastPercent) {
 +                                    lastPercent = percent
 +                                    activity.runOnUiThread {
++                                        if (!dialog.isShowing) return@runOnUiThread
 +                                        progressBar.isIndeterminate = false
 +                                        progressBar.progress = percent
 +                                        progressText.text =
