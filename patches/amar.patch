@@ -6701,7 +6701,7 @@ index 50d9c94..5df6b0b 100644
    set bottomNavigationActions(List<AvesNavItem>? newValue) => set(SettingKeys.bottomNavigationActionsKey, newValue?.map((v) => v.toJson()).toList());
  
 diff --git a/lib/theme/themes.dart b/lib/theme/themes.dart
-index 428008f..38641ea 100644
+index 428008f..2bdd263 100644
 --- a/lib/theme/themes.dart
 +++ b/lib/theme/themes.dart
 @@ -6,6 +6,10 @@ import 'package:flutter/services.dart';
@@ -6715,7 +6715,12 @@ index 428008f..38641ea 100644
    static String asButtonLabel(String s) => s.toUpperCase();
  
    static TextStyle searchFieldStyle(BuildContext context) => Theme.of(context).textTheme.bodyLarge!;
-@@ -55,7 +59,7 @@ class Themes {
+@@ -51,11 +55,11 @@ class Themes {
+     return ThemeData(
+       // COLOR
+       brightness: colors.brightness,
+-      canvasColor: _schemeSecondLayer(colors),
++      canvasColor: _amarBackground ?? _schemeSecondLayer(colors),
        cardColor: _schemeCardLayer(colors),
        colorScheme: colors,
        dividerColor: colors.outlineVariant,
