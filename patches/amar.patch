@@ -8143,13 +8143,12 @@ index 0000000..86c6ec3
 +}
 diff --git a/lib/widgets/filter_grids/album_arrange_page.dart b/lib/widgets/filter_grids/album_arrange_page.dart
 new file mode 100644
-index 0000000..cd6ce59
+index 0000000..f4acef3
 --- /dev/null
 +++ b/lib/widgets/filter_grids/album_arrange_page.dart
-@@ -0,0 +1,82 @@
-+import 'package:aves/model/filters/filters.dart';
+@@ -0,0 +1,81 @@
++import 'package:aves/model/filters/container/album_group.dart';
 +import 'package:aves/model/settings/settings.dart';
-+import 'package:aves/widgets/common/extensions/build_context.dart';
 +import 'package:material_ui/material_ui.dart';
 +
 +// Amar Gallery: arrange albums in the owner's own order (drag), pin to
@@ -8388,7 +8387,7 @@ index 2fc285d..d6ba4da 100644
      switch (settings.albumSectionFactor) {
        case .importance:
 diff --git a/lib/widgets/filter_grids/common/action_delegates/album_set.dart b/lib/widgets/filter_grids/common/action_delegates/album_set.dart
-index a665f1a..94517ba 100644
+index a665f1a..6defac6 100644
 --- a/lib/widgets/filter_grids/common/action_delegates/album_set.dart
 +++ b/lib/widgets/filter_grids/common/action_delegates/album_set.dart
 @@ -34,6 +34,7 @@ import 'package:aves/widgets/dialogs/filter_editors/rename_dynamic_album_dialog.
@@ -8399,29 +8398,7 @@ index a665f1a..94517ba 100644
  import 'package:aves/widgets/filter_grids/albums_page.dart';
  import 'package:aves/widgets/filter_grids/common/action_delegates/chip_set.dart';
  import 'package:aves/widgets/filter_grids/common/enums.dart';
-@@ -85,6 +86,21 @@ class AlbumChipSetActionDelegate(final Iterable<FilterGridItem<AlbumBaseFilter>>
-     .none,
-   ];
- 
-+  @override
-+  void onActionSelected(BuildContext context, ChipSetAction action) {
-+    if (action == .arrangeAlbums) {
-+      Navigator.maybeOf(context)?.push(
-+        MaterialPageRoute(
-+          builder: (context) => AlbumArrangePage(
-+            albums: allItems.map((v) => v.filter).toList(),
-+          ),
-+        ),
-+      );
-+      return;
-+    }
-+    super.onActionSelected(context, action);
-+  }
-+
-   @override
-   bool isVisible(
-     ChipSetAction action, {
-@@ -98,6 +114,8 @@ class AlbumChipSetActionDelegate(final Iterable<FilterGridItem<AlbumBaseFilter>>
+@@ -98,6 +99,8 @@ class AlbumChipSetActionDelegate(final Iterable<FilterGridItem<AlbumBaseFilter>>
      bool isVault(CollectionFilter filter) => filter is StoredAlbumFilter && filter.isVault;
  
      switch (action) {
@@ -8430,6 +8407,21 @@ index a665f1a..94517ba 100644
        case .createGroup:
          return true;
        case .createAlbum:
+@@ -159,6 +162,14 @@ class AlbumChipSetActionDelegate(final Iterable<FilterGridItem<AlbumBaseFilter>>
+     reportService.log('$runtimeType handles $action');
+     switch (action) {
+       // general
++      case .arrangeAlbums:
++        Navigator.maybeOf(context)?.push(
++          MaterialPageRoute(
++            builder: (context) => AlbumArrangePage(
++              albums: allItems.map((v) => v.filter).toList(),
++            ),
++          ),
++        );
+       case .createAlbum:
+         _createStoredAlbum(context, locked: false);
+       case .createVault:
 diff --git a/lib/widgets/filter_grids/common/action_delegates/chip_set.dart b/lib/widgets/filter_grids/common/action_delegates/chip_set.dart
 index 80d3001..93bbf6e 100644
 --- a/lib/widgets/filter_grids/common/action_delegates/chip_set.dart
