@@ -6658,6 +6658,23 @@ index 80bd5f4..4a6a8c9 100644
    ];
  
    // collection
+diff --git a/lib/model/settings/modules/filter_grids.dart b/lib/model/settings/modules/filter_grids.dart
+index 4ef1a1d..b725f15 100644
+--- a/lib/model/settings/modules/filter_grids.dart
++++ b/lib/model/settings/modules/filter_grids.dart
+@@ -55,6 +55,12 @@ mixin FilterGridsSettings on SettingsAccess {
+ 
+   set tagSortReverse(bool newValue) => set(SettingKeys.tagSortReverseKey, newValue);
+ 
++  // Amar Gallery: owner album order (filter json strings) and background color
++  List<String> get amarAlbumOrder => getStringList('amar_album_order') ?? [];
++  set amarAlbumOrder(List<String> v) => set('amar_album_order', v);
++  int get amarBackgroundColor => getInt('amar_background_color') ?? 0;
++  set amarBackgroundColor(int v) => set('amar_background_color', v);
++
+   Set<CollectionFilter> get pinnedFilters => (getStringList(SettingKeys.pinnedFiltersKey) ?? []).map(CollectionFilter.fromJson).nonNulls.toSet();
+ 
+   set pinnedFilters(Set<CollectionFilter> newValue) => set(SettingKeys.pinnedFiltersKey, newValue.map((filter) => filter.toJsonString()).toList());
 diff --git a/lib/model/settings/modules/navigation.dart b/lib/model/settings/modules/navigation.dart
 index 50d9c94..5df6b0b 100644
 --- a/lib/model/settings/modules/navigation.dart
@@ -6683,6 +6700,50 @@ index 50d9c94..5df6b0b 100644
  
    set bottomNavigationActions(List<AvesNavItem>? newValue) => set(SettingKeys.bottomNavigationActionsKey, newValue?.map((v) => v.toJson()).toList());
  
+diff --git a/lib/theme/themes.dart b/lib/theme/themes.dart
+index 428008f..38641ea 100644
+--- a/lib/theme/themes.dart
++++ b/lib/theme/themes.dart
+@@ -6,6 +6,10 @@ import 'package:flutter/services.dart';
+ import 'package:material_ui/material_ui.dart';
+ 
+ class Themes {
++  // Amar Gallery: owner-chosen background color (0 = default)
++  static int amarBackgroundColorValue = 0;
++  static Color? get _amarBackground => amarBackgroundColorValue == 0 ? null : Color(amarBackgroundColorValue);
++
+   static String asButtonLabel(String s) => s.toUpperCase();
+ 
+   static TextStyle searchFieldStyle(BuildContext context) => Theme.of(context).textTheme.bodyLarge!;
+@@ -55,7 +59,7 @@ class Themes {
+       cardColor: _schemeCardLayer(colors),
+       colorScheme: colors,
+       dividerColor: colors.outlineVariant,
+-      scaffoldBackgroundColor: _schemeFirstLayer(colors),
++      scaffoldBackgroundColor: _amarBackground ?? _schemeFirstLayer(colors),
+       // TYPOGRAPHY & ICONOGRAPHY
+       iconTheme: _iconTheme(colors),
+       typography: _typography,
+diff --git a/lib/view/src/actions/chip_set.dart b/lib/view/src/actions/chip_set.dart
+index bcca3ba..933589b 100644
+--- a/lib/view/src/actions/chip_set.dart
++++ b/lib/view/src/actions/chip_set.dart
+@@ -21,6 +21,7 @@ extension ExtraChipSetActionView on ChipSetAction {
+       .createGroup => l10n.chipActionCreateGroup,
+       .createAlbum => l10n.chipActionCreateAlbum,
+       .createVault => l10n.chipActionCreateVault,
++      .arrangeAlbums => 'অ্যালবাম সাজাও',
+       // browsing or selecting
+       .map => l10n.menuActionMap,
+       .slideshow => l10n.menuActionSlideshow,
+@@ -60,6 +61,7 @@ extension ExtraChipSetActionView on ChipSetAction {
+       .createGroup => AIcons.add,
+       .createAlbum => AIcons.add,
+       .createVault => AIcons.vaultAdd,
++      .arrangeAlbums => Icons.swap_vert,
+       // browsing or selecting
+       .map => AIcons.map,
+       .slideshow => AIcons.slideshow,
 diff --git a/lib/widgets/about/about_mobile_page.dart b/lib/widgets/about/about_mobile_page.dart
 index 170b622..e650c82 100644
 --- a/lib/widgets/about/about_mobile_page.dart
@@ -6877,6 +6938,29 @@ index 6fb47a9..2791573 100644
        'Flutter: ${FlutterVersion.channel} ${FlutterVersion.version}',
        'Android: ${androidInfo.version.release}, API ${androidInfo.version.sdkInt}, MPC $mpc, build: ${androidInfo.display}',
        'Device: ${androidInfo.manufacturer} ${androidInfo.model}',
+diff --git a/lib/widgets/aves_app.dart b/lib/widgets/aves_app.dart
+index 12e7372..c193207 100644
+--- a/lib/widgets/aves_app.dart
++++ b/lib/widgets/aves_app.dart
+@@ -272,14 +272,16 @@ class _AvesAppState extends State<AvesApp> with WidgetsBindingObserver {
+                   : AvesScaffold(
+                       body: snapshot.hasError ? _buildError(snapshot.error!) : const SizedBox(),
+                     );
+-              return Selector<Settings, (Locale?, AvesThemeBrightness, bool)>(
++              return Selector<Settings, (Locale?, AvesThemeBrightness, bool, int)>(
+                 selector: (context, s) => (
+                   s.basicLocale,
+                   s.initialized ? s.themeBrightness : SettingsDefaults.themeBrightness,
+                   s.initialized ? s.enableDynamicColor : SettingsDefaults.enableDynamicColor,
++                  s.initialized ? s.amarBackgroundColor : 0,
+                 ),
+                 builder: (context, s, child) {
+-                  final (settingsLocale, themeBrightness, enableDynamicColor) = s;
++                  final (settingsLocale, themeBrightness, enableDynamicColor, amarBackgroundColor) = s;
++                  Themes.amarBackgroundColorValue = amarBackgroundColor;
+                   return DynamicColorBuilder(
+                     builder: (lightScheme, darkScheme) {
+                       const defaultAccent = AvesColorsData.defaultAccent;
 diff --git a/lib/widgets/collection/app_bar.dart b/lib/widgets/collection/app_bar.dart
 index 585038b..dcfbe30 100644
 --- a/lib/widgets/collection/app_bar.dart
@@ -8052,8 +8136,96 @@ index 0000000..86c6ec3
 +  @override
 +  bool shouldRepaint(covariant _EditorPainter oldDelegate) => true;
 +}
+diff --git a/lib/widgets/filter_grids/album_arrange_page.dart b/lib/widgets/filter_grids/album_arrange_page.dart
+new file mode 100644
+index 0000000..cd6ce59
+--- /dev/null
++++ b/lib/widgets/filter_grids/album_arrange_page.dart
+@@ -0,0 +1,82 @@
++import 'package:aves/model/filters/filters.dart';
++import 'package:aves/model/settings/settings.dart';
++import 'package:aves/widgets/common/extensions/build_context.dart';
++import 'package:material_ui/material_ui.dart';
++
++// Amar Gallery: arrange albums in the owner's own order (drag), pin to
++// keep an album at the front. Order is remembered in settings.
++class AlbumArrangePage extends StatefulWidget {
++  final List<AlbumBaseFilter> albums;
++
++  const new({super.key, required this.albums});
++
++  @override
++  State<AlbumArrangePage> createState() => _AlbumArrangePageState();
++}
++
++class _AlbumArrangePageState extends State<AlbumArrangePage> {
++  late List<AlbumBaseFilter> _albums;
++
++  @override
++  void initState() {
++    super.initState();
++    _albums = List.of(widget.albums);
++  }
++
++  void _save() {
++    settings.amarAlbumOrder = _albums.map((f) => f.toJsonString()).toList();
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final pinned = settings.pinnedFilters;
++    return Scaffold(
++      appBar: AppBar(title: const Text('অ্যালবাম সাজাও')),
++      body: Column(
++        children: [
++          const Padding(
++            padding: EdgeInsets.all(16),
++            child: Text('ধরে টেনে অ্যালবাম উপরে-নিচে সাজাও। যেটা সামনে রাখতে চাও, পাশের পিনে চাপ দাও। ক্রম মনে থাকবে।'),
++          ),
++          Expanded(
++            child: ReorderableListView.builder(
++              itemCount: _albums.length,
++              onReorder: (oldIndex, newIndex) {
++                setState(() {
++                  if (newIndex > oldIndex) newIndex--;
++                  final item = _albums.removeAt(oldIndex);
++                  _albums.insert(newIndex, item);
++                });
++                _save();
++              },
++              itemBuilder: (context, index) {
++                final filter = _albums[index];
++                final isPinned = pinned.contains(filter);
++                return ListTile(
++                  key: ValueKey(filter.toJsonString()),
++                  leading: const Icon(Icons.drag_handle),
++                  title: Text(filter.universalLabel),
++                  trailing: IconButton(
++                    icon: Icon(isPinned ? Icons.push_pin : Icons.push_pin_outlined),
++                    tooltip: isPinned ? 'পিন খোলো' : 'সামনে রাখো (পিন)',
++                    onPressed: () {
++                      setState(() {
++                        final next = settings.pinnedFilters;
++                        if (isPinned) {
++                          next.remove(filter);
++                        } else {
++                          next.add(filter);
++                        }
++                        settings.pinnedFilters = next;
++                      });
++                    },
++                  ),
++                );
++              },
++            ),
++          ),
++        ],
++      ),
++    );
++  }
++}
 diff --git a/lib/widgets/filter_grids/albums_page.dart b/lib/widgets/filter_grids/albums_page.dart
-index 2fc285d..9c0c194 100644
+index 2fc285d..d6ba4da 100644
 --- a/lib/widgets/filter_grids/albums_page.dart
 +++ b/lib/widgets/filter_grids/albums_page.dart
 @@ -18,6 +18,7 @@ import 'package:aves/widgets/filter_grids/common/action_delegates/album_set.dart
@@ -8121,12 +8293,12 @@ index 2fc285d..9c0c194 100644
 +          // to access filter group provider from subtree context
 +          builder: (context) {
 +            final source = context.read<CollectionSource>();
-+            return Selector<Settings, (ChipSectionFactor, SortFactor, bool, Set<CollectionFilter>, Set<CollectionFilter>)>(
-+              selector: (context, s) => (s.albumSectionFactor, s.albumSortFactor, s.albumSortReverse, s.hiddenFilters, s.pinnedFilters),
++            return Selector<Settings, (ChipSectionFactor, SortFactor, bool, Set<CollectionFilter>, Set<CollectionFilter>, String)>(
++              selector: (context, s) => (s.albumSectionFactor, s.albumSortFactor, s.albumSortReverse, s.hiddenFilters, s.pinnedFilters, s.amarAlbumOrder.join(',')),
 +              shouldRebuild: (t1, t2) {
 +                // `Selector` by default uses `DeepCollectionEquality`, which does not go deep in collections within records
 +                const eq = DeepCollectionEquality();
-+                return !(eq.equals(t1.$1, t2.$1) && eq.equals(t1.$2, t2.$2) && eq.equals(t1.$3, t2.$3) && eq.equals(t1.$4, t2.$4) && eq.equals(t1.$5, t2.$5));
++                return !(eq.equals(t1.$1, t2.$1) && eq.equals(t1.$2, t2.$2) && eq.equals(t1.$3, t2.$3) && eq.equals(t1.$4, t2.$4) && eq.equals(t1.$5, t2.$5) && t1.$6 == t2.$6);
 +              },
 +              builder: (context, _, child) {
 +                return ListenableBuilder(
@@ -8178,6 +8350,109 @@ index 2fc285d..9c0c194 100644
        ),
      );
    }
+@@ -146,7 +151,17 @@ class AlbumListPage extends StatelessWidget {
+       ...listedDynamicAlbums,
+     };
+ 
+-    return FilterNavigationPage.sort(settings.albumSortFactor, settings.albumSortReverse, source, filters);
++    final sorted = FilterNavigationPage.sort(settings.albumSortFactor, settings.albumSortReverse, source, filters);
++    final order = settings.amarAlbumOrder;
++    if (order.isEmpty) return sorted;
++    final index = {for (var i = 0; i < order.length; i++) order[i]: i};
++    final decorated = sorted.indexed.toList()
++      ..sort((a, b) {
++        final ai = index[a.$2.filter.toJsonString()] ?? order.length + a.$1;
++        final bi = index[b.$2.filter.toJsonString()] ?? order.length + b.$1;
++        return ai.compareTo(bi);
++      });
++    return decorated.map((v) => v.$2).toList();
+   }
+ 
+   static Map<ChipSectionKey, List<FilterGridItem<AlbumBaseFilter>>> groupToSections(BuildContext context, CollectionSource source, Iterable<FilterGridItem<AlbumBaseFilter>> sortedMapEntries) {
+@@ -165,6 +180,12 @@ class AlbumListPage extends StatelessWidget {
+       }
+     }
+ 
++    // owner custom order: one flat list in that order
++    if (settings.amarAlbumOrder.isNotEmpty) {
++      return {
++        if (sortedMapEntries.isNotEmpty) const ChipSectionKey(): sortedMapEntries.toList(),
++      };
++    }
+     var sections = <ChipSectionKey, List<FilterGridItem<AlbumBaseFilter>>>{};
+     switch (settings.albumSectionFactor) {
+       case .importance:
+diff --git a/lib/widgets/filter_grids/common/action_delegates/album_set.dart b/lib/widgets/filter_grids/common/action_delegates/album_set.dart
+index a665f1a..94517ba 100644
+--- a/lib/widgets/filter_grids/common/action_delegates/album_set.dart
++++ b/lib/widgets/filter_grids/common/action_delegates/album_set.dart
+@@ -34,6 +34,7 @@ import 'package:aves/widgets/dialogs/filter_editors/rename_dynamic_album_dialog.
+ import 'package:aves/widgets/dialogs/filter_editors/rename_group_dialog.dart';
+ import 'package:aves/widgets/dialogs/filter_editors/rename_stored_album_dialog.dart';
+ import 'package:aves/widgets/dialogs/pick_dialogs/album_pick_page.dart';
++import 'package:aves/widgets/filter_grids/album_arrange_page.dart';
+ import 'package:aves/widgets/filter_grids/albums_page.dart';
+ import 'package:aves/widgets/filter_grids/common/action_delegates/chip_set.dart';
+ import 'package:aves/widgets/filter_grids/common/enums.dart';
+@@ -85,6 +86,21 @@ class AlbumChipSetActionDelegate(final Iterable<FilterGridItem<AlbumBaseFilter>>
+     .none,
+   ];
+ 
++  @override
++  void onActionSelected(BuildContext context, ChipSetAction action) {
++    if (action == .arrangeAlbums) {
++      Navigator.maybeOf(context)?.push(
++        MaterialPageRoute(
++          builder: (context) => AlbumArrangePage(
++            albums: allItems.map((v) => v.filter).toList(),
++          ),
++        ),
++      );
++      return;
++    }
++    super.onActionSelected(context, action);
++  }
++
+   @override
+   bool isVisible(
+     ChipSetAction action, {
+@@ -98,6 +114,8 @@ class AlbumChipSetActionDelegate(final Iterable<FilterGridItem<AlbumBaseFilter>>
+     bool isVault(CollectionFilter filter) => filter is StoredAlbumFilter && filter.isVault;
+ 
+     switch (action) {
++      case .arrangeAlbums:
++        return isMain && !isSelecting;
+       case .createGroup:
+         return true;
+       case .createAlbum:
+diff --git a/lib/widgets/filter_grids/common/action_delegates/chip_set.dart b/lib/widgets/filter_grids/common/action_delegates/chip_set.dart
+index 80d3001..93bbf6e 100644
+--- a/lib/widgets/filter_grids/common/action_delegates/chip_set.dart
++++ b/lib/widgets/filter_grids/common/action_delegates/chip_set.dart
+@@ -93,6 +93,7 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
+       case .createGroup:
+       case .createAlbum:
+       case .createVault:
++      case .arrangeAlbums:
+         return false;
+       // browsing or selecting
+       case .map:
+@@ -147,6 +148,7 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
+       case .createGroup:
+       case .createAlbum:
+       case .createVault:
++      case .arrangeAlbums:
+         return true;
+       // browsing or selecting
+       case .map:
+@@ -192,6 +194,7 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
+       case .createGroup:
+       case .createAlbum:
+       case .createVault:
++      case .arrangeAlbums:
+         break;
+       // browsing or selecting
+       case .map:
 diff --git a/lib/widgets/navigation/amar_swipe_nav.dart b/lib/widgets/navigation/amar_swipe_nav.dart
 new file mode 100644
 index 0000000..50c3508
@@ -8480,6 +8755,83 @@ index 6108d9e..b6c296c 100644
                  ],
                ),
                FutureBuilder<List<Object>>(
+diff --git a/lib/widgets/settings/display/display.dart b/lib/widgets/settings/display/display.dart
+index 7d441ec..f1d5157 100644
+--- a/lib/widgets/settings/display/display.dart
++++ b/lib/widgets/settings/display/display.dart
+@@ -33,6 +33,7 @@ class DisplaySection extends SettingsSection {
+   Future<List<SettingsTile>> tiles(BuildContext context) => Future.value([
+     if (!settings.useTvLayout) SettingsTileDisplayThemeBrightness(),
+     SettingsTileDisplayThemeColorMode(),
++    SettingsTileAmarBackgroundColor(),
+     if (device.isDynamicColorAvailable) SettingsTileDisplayEnableDynamicColor(),
+     SettingsTileDisplayEnableBlurEffect(),
+     if (!settings.useTvLayout) SettingsTileDisplayMaxBrightness(),
+@@ -171,3 +172,64 @@ class SettingsTileDisplayForceTvLayout extends SettingsTile {
+     title: title,
+   );
+ }
++
++
++// Amar Gallery: background color choice, remembered in settings
++class SettingsTileAmarBackgroundColor extends SettingsTile {
++  static const colors = <int>[
++    0, // default (white/dark as theme)
++    0xFFF44336, // red
++    0xFF2196F3, // blue
++    0xFF4CAF50, // green
++    0xFFFF9800, // orange
++    0xFF9C27B0, // purple
++    0xFFE91E63, // pink
++    0xFF00BCD4, // cyan
++    0xFFFFEB3B, // yellow
++    0xFF795548, // brown
++    0xFF607D8B, // blue grey
++    0xFF000000, // black
++    0xFFFFFFFF, // white
++    0xFFFFF3E0, // cream
++    0xFFE8F5E9, // light green
++  ];
++
++  @override
++  List<String> get settingKeys => ['amar_background_color'];
++
++  @override
++  String title(BuildContext context) => 'ব্যাকগ্রাউন্ড রঙ';
++
++  @override
++  Widget build(BuildContext context) {
++    return ListTile(
++      title: Text(title(context)),
++      subtitle: Padding(
++        padding: const EdgeInsets.only(top: 8),
++        child: Wrap(
++          spacing: 10,
++          runSpacing: 10,
++          children: colors.map((value) {
++            final selected = settings.amarBackgroundColor == value;
++            return InkWell(
++              onTap: () => settings.amarBackgroundColor = value,
++              child: Container(
++                width: 40,
++                height: 40,
++                decoration: BoxDecoration(
++                  color: value == 0 ? Theme.of(context).colorScheme.surface : Color(value),
++                  shape: BoxShape.circle,
++                  border: Border.all(
++                    color: selected ? Theme.of(context).colorScheme.primary : Colors.grey,
++                    width: selected ? 3 : 1,
++                  ),
++                ),
++                child: value == 0 ? const Icon(Icons.refresh, size: 18) : (selected ? const Icon(Icons.check, size: 18) : null),
++              ),
++            );
++          }).toList(),
++        ),
++      ),
++    );
++  }
++}
 diff --git a/lib/widgets/settings/screenshot_guard/screenshot_guard.dart b/lib/widgets/settings/screenshot_guard/screenshot_guard.dart
 new file mode 100644
 index 0000000..0798e8c
@@ -10121,6 +10473,26 @@ index 9ab0648..d2a1c5c 100644
    }
  
    // side gesture handling by precedence:
+diff --git a/plugins/aves_model/lib/src/actions/chip_set.dart b/plugins/aves_model/lib/src/actions/chip_set.dart
+index 4b9dc6a..e3f63fc 100644
+--- a/plugins/aves_model/lib/src/actions/chip_set.dart
++++ b/plugins/aves_model/lib/src/actions/chip_set.dart
+@@ -9,6 +9,7 @@ enum ChipSetAction {
+   createGroup,
+   createAlbum,
+   createVault,
++  arrangeAlbums,
+   // browsing or selecting
+   map,
+   slideshow,
+@@ -40,6 +41,7 @@ class ChipSetActions {
+   static const appBarItemBrowsing = <ChipSetAction?>[
+     .toggleTitleSearch,
+     .searchCollection,
++    .arrangeAlbums,
+     null,
+     ..._contextBrowsing,
+     null,
 diff --git a/pubspec.yaml b/pubspec.yaml
 index 8384c34..32da58e 100644
 --- a/pubspec.yaml
