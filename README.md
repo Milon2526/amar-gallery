@@ -5,11 +5,11 @@
 **Owner and creator: Md. Milon Mia (Milon2526). Amar Gallery belongs solely to him.**
 
 Aves Gallery (deckerst/aves, BSD 3-Clause) ভিত্তি করে বানানো গ্যালারি অ্যাপ,
-Screenshot Guard ফিচারসহ। আসল লেখকের নাম ও লাইসেন্সের লেখা রাখা হয়েছে।
+Screenshot Guard আর নিজের Photo Edit (crop, rotate, flip, filter, আলো-রং, লেখা, আঁকা) ফিচারসহ। সেভ করলে নতুন ছবি হয়, আসল ছবি নষ্ট হয় না। আসল লেখকের নাম ও লাইসেন্সের লেখা রাখা হয়েছে।
 
 - App name: Amar Gallery
 - Package: com.milon.amargallery
-- Version: 13.7.0 (139)
+- Version: 13.8.0 (140)
 - Upstream base: deckerst/aves @ d9cf3ea321772c01a1049d02e2c6016b6e497018 (v1.15.14 libre)
 
 ## ডাউনলোড ও আপডেট

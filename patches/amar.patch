@@ -111,10 +111,28 @@ index 49f4685..0319455 100644
      <!-- Required to query activities that can process text, see:
           https://developer.android.com/training/package-visibility and
 diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt b/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt
-index de6d970..77866d6 100644
+index de6d970..a814e55 100644
 --- a/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt
 +++ b/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt
-@@ -109,6 +109,16 @@ open class MainActivity : FlutterFragmentActivity() {
+@@ -5,13 +5,17 @@ import android.app.KeyguardManager
+ import android.app.SearchManager
+ import android.appwidget.AppWidgetManager
+ import android.content.ClipData
++import android.content.ContentValues
+ import android.content.Intent
+ import android.content.IntentSender
+ import android.content.res.Configuration
++import android.graphics.Bitmap
++import android.graphics.BitmapFactory
+ import android.graphics.RectF
+ import android.net.Uri
+ import android.os.Build
+ import android.os.Bundle
++import android.os.Environment
+ import android.os.Handler
+ import android.os.Looper
+ import android.os.TransactionTooLargeException
+@@ -109,6 +113,16 @@ open class MainActivity : FlutterFragmentActivity() {
  //        )
  
          super.onCreate(savedInstanceState)
@@ -131,7 +149,7 @@ index de6d970..77866d6 100644
  
          ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { view, windowInsets ->
              val insets = ViewCompat.onApplyWindowInsets(view, windowInsets)
-@@ -178,6 +188,87 @@ open class MainActivity : FlutterFragmentActivity() {
+@@ -178,6 +192,127 @@ open class MainActivity : FlutterFragmentActivity() {
          MethodChannel(messenger, WallpaperHandler.CHANNEL).setMethodCallHandler(WallpaperHandler(this))
          // - need Activity
          MethodChannel(messenger, AppProfileHandler.CHANNEL).setMethodCallHandler(AppProfileHandler(this))
@@ -212,6 +230,46 @@ index de6d970..77866d6 100644
 +                "checkNow" -> {
 +                    UpdateCheck.check(this, manual = true)
 +                    result.success(null)
++                }
++                else -> result.notImplemented()
++            }
++        }
++        MethodChannel(messenger, "amar/photo_editor").setMethodCallHandler { call, result ->
++            when (call.method) {
++                "saveImage" -> {
++                    val bytes = call.argument<ByteArray>("bytes")
++                    val name = call.argument<String>("name") ?: "amar_edit.jpg"
++                    if (bytes == null) {
++                        result.error("no_bytes", "No image bytes", null)
++                    } else {
++                        Thread {
++                            try {
++                                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
++                                    ?: throw IllegalStateException("decode failed")
++                                val values = ContentValues().apply {
++                                    put(MediaStore.Images.Media.DISPLAY_NAME, name)
++                                    put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
++                                    if (Build.VERSION.SDK_INT >= 29) {
++                                        put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Amar Gallery")
++                                        put(MediaStore.Images.Media.IS_PENDING, 1)
++                                    }
++                                }
++                                val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
++                                    ?: throw IllegalStateException("insert failed")
++                                contentResolver.openOutputStream(uri)?.use { out ->
++                                    bitmap.compress(Bitmap.CompressFormat.JPEG, 92, out)
++                                } ?: throw IllegalStateException("open failed")
++                                if (Build.VERSION.SDK_INT >= 29) {
++                                    values.clear()
++                                    values.put(MediaStore.Images.Media.IS_PENDING, 0)
++                                    contentResolver.update(uri, values, null, null)
++                                }
++                                runOnUiThread { result.success(uri.toString()) }
++                            } catch (e: Exception) {
++                                runOnUiThread { result.error("save_failed", e.message, null) }
++                            }
++                        }.start()
++                    }
 +                }
 +                else -> result.notImplemented()
 +            }
@@ -6185,6 +6243,852 @@ index 7438314..0207524 100644
          ),
          SwitchListTile(
            value: _insetsOverlayEntry != null,
+diff --git a/lib/widgets/editor/amar_photo_editor.dart b/lib/widgets/editor/amar_photo_editor.dart
+new file mode 100644
+index 0000000..b260e5f
+--- /dev/null
++++ b/lib/widgets/editor/amar_photo_editor.dart
+@@ -0,0 +1,840 @@
++import 'dart:math' as math;
++import 'dart:ui' as ui;
++
++import 'package:aves/model/entry/entry.dart';
++import 'package:aves/services/common/services.dart';
++import 'package:material_ui/material_ui.dart';
++import 'package:flutter/services.dart';
++
++// Amar Gallery built-in photo editor (owner: মোঃ মিলন মিয়া).
++// Crop, rotate, flip, filters, brightness/contrast/saturation,
++// text overlay and freehand drawing. Saving always creates a new
++// photo in Pictures/Amar Gallery; the original is never touched.
++
++enum _Tool { crop, rotate, filter, adjust, text, draw }
++
++class _Stroke {
++  final List<Offset> points; // normalized to output size
++  final Color color;
++  final double widthFraction;
++  _Stroke(this.points, this.color, this.widthFraction);
++}
++
++class _TextItem {
++  String text;
++  Offset pos; // normalized center
++  Color color;
++  double sizeFraction;
++  _TextItem(this.text, this.pos, this.color, this.sizeFraction);
++}
++
++const _palette = <Color>[
++  Colors.white,
++  Colors.black,
++  Color(0xFFFF3B30),
++  Color(0xFFFF9500),
++  Color(0xFFFFCC00),
++  Color(0xFF22C55E),
++  Color(0xFF0A84FF),
++  Color(0xFFBF5AF2),
++  Color(0xFFFF375F),
++];
++
++const _filterNames = ['আসল', 'সাদা-কালো', 'সেপিয়া', 'ঝলমলে', 'উষ্ণ', 'ঠান্ডা', 'হালকা'];
++
++List<double> _identity() => [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
++
++List<double> _multiply(List<double> b, List<double> a) {
++  final out = List<double>.filled(20, 0);
++  for (var i = 0; i < 4; i++) {
++    for (var j = 0; j < 4; j++) {
++      var sum = 0.0;
++      for (var k = 0; k < 4; k++) {
++        sum += b[i * 5 + k] * a[k * 5 + j];
++      }
++      out[i * 5 + j] = sum;
++    }
++    var offset = b[i * 5 + 4];
++    for (var k = 0; k < 4; k++) {
++      offset += b[i * 5 + k] * a[k * 5 + 4];
++    }
++    out[i * 5 + 4] = offset;
++  }
++  return out;
++}
++
++List<double> _saturationMatrix(double s) {
++  const r = 0.2126, g = 0.7152, b = 0.0722;
++  return [
++    r + (1 - r) * s,
++    g - g * s,
++    b - b * s,
++    0,
++    0,
++    r - r * s,
++    g + (1 - g) * s,
++    b - b * s,
++    0,
++    0,
++    r - r * s,
++    g - g * s,
++    b + (1 - b) * s,
++    0,
++    0,
++    0,
++    0,
++    0,
++    1,
++    0,
++  ];
++}
++
++List<double> _contrastMatrix(double c) {
++  final t = (1 - c) * 127.5;
++  return [c, 0, 0, 0, t, 0, c, 0, 0, t, 0, 0, c, 0, t, 0, 0, 0, 1, 0];
++}
++
++List<double> _brightnessMatrix(double v) {
++  final t = v * 255;
++  return [1, 0, 0, 0, t, 0, 1, 0, 0, t, 0, 0, 1, 0, t, 0, 0, 0, 1, 0];
++}
++
++List<double> _filterMatrix(int index) {
++  switch (index) {
++    case 1: // grayscale
++      return _saturationMatrix(0);
++    case 2: // sepia
++      return const [
++        0.393,
++        0.769,
++        0.189,
++        0,
++        0,
++        0.349,
++        0.686,
++        0.168,
++        0,
++        0,
++        0.272,
++        0.534,
++        0.131,
++        0,
++        0,
++        0,
++        0,
++        0,
++        1,
++        0,
++      ];
++    case 3: // vivid
++      return _multiply(_contrastMatrix(1.12), _saturationMatrix(1.45));
++    case 4: // warm
++      return const [
++        1.12,
++        0,
++        0,
++        0,
++        8,
++        0,
++        1.02,
++        0,
++        0,
++        0,
++        0,
++        0,
++        0.86,
++        0,
++        -6,
++        0,
++        0,
++        0,
++        1,
++        0,
++      ];
++    case 5: // cool
++      return const [
++        0.88,
++        0,
++        0,
++        0,
++        -6,
++        0,
++        1.0,
++        0,
++        0,
++        0,
++        0,
++        0,
++        1.14,
++        0,
++        8,
++        0,
++        0,
++        0,
++        1,
++        0,
++      ];
++    case 6: // fade
++      return _multiply(_brightnessMatrix(0.06), _multiply(_contrastMatrix(0.82), _saturationMatrix(0.75)));
++    default:
++      return _identity();
++  }
++}
++
++class AmarPhotoEditorPage extends StatefulWidget {
++  static const routeName = '/amar_photo_editor';
++  final AvesEntry entry;
++  const AmarPhotoEditorPage({super.key, required this.entry});
++
++  @override
++  State<AmarPhotoEditorPage> createState() => _AmarPhotoEditorPageState();
++}
++
++class _AmarPhotoEditorPageState extends State<AmarPhotoEditorPage> {
++  static const _channel = MethodChannel('amar/photo_editor');
++
++  ui.Image? _image;
++  String? _error;
++  bool _saving = false;
++  _Tool _tool = _Tool.crop;
++
++  int _quarterTurns = 0;
++  bool _flipH = false;
++  bool _flipV = false;
++  Rect _crop = const Rect.fromLTWH(0, 0, 1, 1); // normalized, rotated space
++  int _filter = 0;
++  double _brightness = 0;
++  double _contrast = 1;
++  double _saturation = 1;
++
++  final List<_Stroke> _strokes = [];
++  _Stroke? _currentStroke;
++  final List<_TextItem> _texts = [];
++  Color _color = Colors.white;
++  double _brush = 0.012;
++  double _textSize = 0.07;
++  int? _dragCorner; // 0 TL, 1 TR, 2 BL, 3 BR, 4 move
++
++  @override
++  void initState() {
++    super.initState();
++    _load();
++  }
++
++  Future<void> _load() async {
++    try {
++      final bytes = await mediaFetchService.getOriginalBytes(widget.entry);
++      final display = widget.entry.displaySize;
++      int? targetWidth;
++      int? targetHeight;
++      const maxDim = 4096;
++      if (display.width > maxDim || display.height > maxDim) {
++        final scale = maxDim / math.max(display.width, display.height);
++        targetWidth = (display.width * scale).round();
++        targetHeight = (display.height * scale).round();
++      }
++      final codec = await ui.instantiateImageCodec(bytes, targetWidth: targetWidth, targetHeight: targetHeight);
++      final frame = await codec.getNextFrame();
++      if (!mounted) return;
++      setState(() => _image = frame.image);
++    } catch (e) {
++      if (!mounted) return;
++      setState(() => _error = 'ছবিটা খোলা যাচ্ছে না');
++    }
++  }
++
++  Size get _imageSize => Size(_image!.width.toDouble(), _image!.height.toDouble());
++
++  Size get _rotatedSize => _quarterTurns.isOdd ? Size(_imageSize.height, _imageSize.width) : _imageSize;
++
++  double get _outputAspect {
++    final r = _rotatedSize;
++    return (_crop.width * r.width) / (_crop.height * r.height);
++  }
++
++  List<double> get _matrix => _multiply(
++    _brightnessMatrix(_brightness),
++    _multiply(_contrastMatrix(_contrast), _multiply(_saturationMatrix(_saturation), _filterMatrix(_filter))),
++  );
++
++  void _paint(Canvas canvas, Size size, {required bool cropMode}) {
++    final image = _image!;
++    final rotated = _rotatedSize;
++    final crop = cropMode ? const Rect.fromLTWH(0, 0, 1, 1) : _crop;
++    final scale = size.width / (crop.width * rotated.width);
++    canvas.save();
++    canvas.translate(-crop.left * rotated.width * scale, -crop.top * rotated.height * scale);
++    canvas.scale(scale);
++    canvas.save();
++    canvas.translate(rotated.width / 2, rotated.height / 2);
++    canvas.rotate(_quarterTurns * math.pi / 2);
++    canvas.scale(_flipH ? -1 : 1, _flipV ? -1 : 1);
++    final dst = Rect.fromCenter(center: Offset.zero, width: _imageSize.width, height: _imageSize.height);
++    canvas.drawImageRect(
++      image,
++      Rect.fromLTWH(0, 0, _imageSize.width, _imageSize.height),
++      dst,
++      Paint()
++        ..filterQuality = FilterQuality.high
++        ..colorFilter = ColorFilter.matrix(_matrix),
++    );
++    canvas.restore();
++    canvas.restore();
++
++    if (cropMode) {
++      final rect = Rect.fromLTWH(
++        _crop.left * size.width,
++        _crop.top * size.height,
++        _crop.width * size.width,
++        _crop.height * size.height,
++      );
++      final dim = Paint()..color = Colors.black.withValues(alpha: 0.55);
++      canvas.drawRect(Rect.fromLTWH(0, 0, size.width, rect.top), dim);
++      canvas.drawRect(Rect.fromLTWH(0, rect.bottom, size.width, size.height - rect.bottom), dim);
++      canvas.drawRect(Rect.fromLTWH(0, rect.top, rect.left, rect.height), dim);
++      canvas.drawRect(Rect.fromLTWH(rect.right, rect.top, size.width - rect.right, rect.height), dim);
++      canvas.drawRect(
++        rect,
++        Paint()
++          ..style = PaintingStyle.stroke
++          ..strokeWidth = 2
++          ..color = Colors.white,
++      );
++      final cornerPaint = Paint()..color = const Color(0xFF22C55E);
++      for (final corner in [rect.topLeft, rect.topRight, rect.bottomLeft, rect.bottomRight]) {
++        canvas.drawCircle(corner, 9, cornerPaint);
++        canvas.drawCircle(
++          corner,
++          9,
++          Paint()
++            ..style = PaintingStyle.stroke
++            ..strokeWidth = 2
++            ..color = Colors.white,
++        );
++      }
++      return;
++    }
++
++    for (final stroke in [..._strokes, ?_currentStroke]) {
++      if (stroke.points.length < 2) {
++        if (stroke.points.length == 1) {
++          canvas.drawCircle(
++            Offset(stroke.points.first.dx * size.width, stroke.points.first.dy * size.height),
++            stroke.widthFraction * size.width / 2,
++            Paint()..color = stroke.color,
++          );
++        }
++        continue;
++      }
++      final path = Path()..moveTo(stroke.points.first.dx * size.width, stroke.points.first.dy * size.height);
++      for (final point in stroke.points.skip(1)) {
++        path.lineTo(point.dx * size.width, point.dy * size.height);
++      }
++      canvas.drawPath(
++        path,
++        Paint()
++          ..style = PaintingStyle.stroke
++          ..strokeCap = StrokeCap.round
++          ..strokeJoin = StrokeJoin.round
++          ..strokeWidth = stroke.widthFraction * size.width
++          ..color = stroke.color,
++      );
++    }
++
++    for (final item in _texts) {
++      final painter = TextPainter(
++        text: TextSpan(
++          text: item.text,
++          style: TextStyle(
++            color: item.color,
++            fontSize: item.sizeFraction * size.width,
++            fontWeight: FontWeight.bold,
++            shadows: const [Shadow(color: Colors.black54, blurRadius: 4, offset: Offset(1, 1))],
++          ),
++        ),
++        textDirection: TextDirection.ltr,
++        textAlign: TextAlign.center,
++      )..layout(maxWidth: size.width * 0.95);
++      painter.paint(
++        canvas,
++        Offset(item.pos.dx * size.width - painter.width / 2, item.pos.dy * size.height - painter.height / 2),
++      );
++    }
++  }
++
++  Future<void> _save() async {
++    if (_image == null || _saving) return;
++    setState(() => _saving = true);
++    try {
++      final rotated = _rotatedSize;
++      var outW = (_crop.width * rotated.width).round();
++      var outH = (_crop.height * rotated.height).round();
++      const maxDim = 4096;
++      if (outW > maxDim || outH > maxDim) {
++        final scale = maxDim / math.max(outW, outH);
++        outW = (outW * scale).round();
++        outH = (outH * scale).round();
++      }
++      final recorder = ui.PictureRecorder();
++      final canvas = Canvas(recorder);
++      _paint(canvas, Size(outW.toDouble(), outH.toDouble()), cropMode: false);
++      final picture = recorder.endRecording();
++      final rendered = await picture.toImage(outW, outH);
++      final byteData = await rendered.toByteData(format: ui.ImageByteFormat.png);
++      if (byteData == null) throw Exception('render failed');
++      final base = widget.entry.fileNameWithoutExtension ?? 'photo';
++      final stamp = DateTime.now().millisecondsSinceEpoch;
++      final uri = await _channel.invokeMethod<String>('saveImage', {
++        'bytes': byteData.buffer.asUint8List(),
++        'name': '${base}_edit_$stamp.jpg',
++      });
++      if (!mounted) return;
++      ScaffoldMessenger.of(context).showSnackBar(
++        const SnackBar(content: Text('নতুন ছবি সেভ হয়েছে, আসল ছবি ঠিক আছে')),
++      );
++      Navigator.of(context).pop(uri);
++    } catch (e) {
++      if (!mounted) return;
++      setState(() => _saving = false);
++      ScaffoldMessenger.of(context).showSnackBar(
++        const SnackBar(content: Text('সেভ হয়নি, আবার চেষ্টা করো')),
++      );
++    }
++  }
++
++  void _applyRatio(double? ratio) {
++    setState(() {
++      if (ratio == null) {
++        _crop = const Rect.fromLTWH(0, 0, 1, 1);
++        return;
++      }
++      final rotated = _rotatedSize;
++      final target = ratio * rotated.height / rotated.width; // crop.width / crop.height
++      double w, h;
++      if (target >= 1) {
++        w = 1;
++        h = 1 / target;
++      } else {
++        h = 1;
++        w = target;
++      }
++      _crop = Rect.fromLTWH((1 - w) / 2, (1 - h) / 2, w, h);
++    });
++  }
++
++  void _onCropPanStart(Offset normalized) {
++    final corners = [_crop.topLeft, _crop.topRight, _crop.bottomLeft, _crop.bottomRight];
++    var best = -1;
++    var bestDistance = 0.09;
++    for (var i = 0; i < corners.length; i++) {
++      final d = (corners[i] - normalized).distance;
++      if (d < bestDistance) {
++        bestDistance = d;
++        best = i;
++      }
++    }
++    _dragCorner = best >= 0 ? best : (_crop.contains(normalized) ? 4 : null);
++  }
++
++  void _onCropPanUpdate(Offset normalized, Offset deltaNormalized) {
++    final drag = _dragCorner;
++    if (drag == null) return;
++    setState(() {
++      var left = _crop.left, top = _crop.top, right = _crop.right, bottom = _crop.bottom;
++      const minSize = 0.08;
++      switch (drag) {
++        case 0:
++          left = normalized.dx.clamp(0, right - minSize);
++          top = normalized.dy.clamp(0, bottom - minSize);
++        case 1:
++          right = normalized.dx.clamp(left + minSize, 1);
++          top = normalized.dy.clamp(0, bottom - minSize);
++        case 2:
++          left = normalized.dx.clamp(0, right - minSize);
++          bottom = normalized.dy.clamp(top + minSize, 1);
++        case 3:
++          right = normalized.dx.clamp(left + minSize, 1);
++          bottom = normalized.dy.clamp(top + minSize, 1);
++        case 4:
++          final w = _crop.width, h = _crop.height;
++          left = (left + deltaNormalized.dx).clamp(0, 1 - w);
++          top = (top + deltaNormalized.dy).clamp(0, 1 - h);
++          right = left + w;
++          bottom = top + h;
++      }
++      _crop = Rect.fromLTRB(left, top, right, bottom);
++    });
++  }
++
++  Future<void> _addText() async {
++    final controller = TextEditingController();
++    final text = await showDialog<String>(
++      context: context,
++      builder: (context) => AlertDialog(
++        title: const Text('ছবিতে লেখা'),
++        content: TextField(
++          controller: controller,
++          autofocus: true,
++          decoration: const InputDecoration(hintText: 'এখানে লেখো'),
++        ),
++        actions: [
++          TextButton(onPressed: () => Navigator.pop(context), child: const Text('বাদ দাও')),
++          TextButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('যোগ করো')),
++        ],
++      ),
++    );
++    if (text == null || text.isEmpty) return;
++    setState(() => _texts.add(_TextItem(text, const Offset(0.5, 0.5), _color, _textSize)));
++  }
++
++  Widget _colorRow() {
++    return SingleChildScrollView(
++      scrollDirection: Axis.horizontal,
++      child: Row(
++        children: [
++          for (final color in _palette)
++            Padding(
++              padding: const EdgeInsets.symmetric(horizontal: 4),
++              child: GestureDetector(
++                onTap: () => setState(() {
++                  _color = color;
++                  if (_texts.isNotEmpty && _tool == _Tool.text) _texts.last.color = color;
++                }),
++                child: Container(
++                  width: 34,
++                  height: 34,
++                  decoration: BoxDecoration(
++                    color: color,
++                    shape: BoxShape.circle,
++                    border: Border.all(color: _color == color ? const Color(0xFF22C55E) : Colors.white38, width: _color == color ? 3 : 1),
++                  ),
++                ),
++              ),
++            ),
++        ],
++      ),
++    );
++  }
++
++  Widget _toolPanel() {
++    switch (_tool) {
++      case _Tool.crop:
++        final ratios = <(String, double?)>[
++          ('পুরোটা', null),
++          ('1:1', 1),
++          ('4:3', 4 / 3),
++          ('3:4', 3 / 4),
++          ('16:9', 16 / 9),
++          ('9:16', 9 / 16),
++        ];
++        return Column(
++          mainAxisAlignment: MainAxisAlignment.center,
++          children: [
++            const Text('কোণা টেনে কাটো, মাঝখানে টেনে সরাও', style: TextStyle(color: Colors.white70)),
++            const SizedBox(height: 8),
++            SingleChildScrollView(
++              scrollDirection: Axis.horizontal,
++              child: Row(
++                children: [
++                  for (final (label, ratio) in ratios)
++                    Padding(
++                      padding: const EdgeInsets.symmetric(horizontal: 4),
++                      child: ChoiceChip(
++                        label: Text(label),
++                        selected: false,
++                        onSelected: (_) => _applyRatio(ratio),
++                      ),
++                    ),
++                ],
++              ),
++            ),
++          ],
++        );
++      case _Tool.rotate:
++        return Row(
++          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
++          children: [
++            _panelButton(
++              Icons.rotate_left,
++              'বামে ঘোরাও',
++              () => setState(() {
++                _quarterTurns = (_quarterTurns + 3) % 4;
++                _crop = const Rect.fromLTWH(0, 0, 1, 1);
++              }),
++            ),
++            _panelButton(
++              Icons.rotate_right,
++              'ডানে ঘোরাও',
++              () => setState(() {
++                _quarterTurns = (_quarterTurns + 1) % 4;
++                _crop = const Rect.fromLTWH(0, 0, 1, 1);
++              }),
++            ),
++            _panelButton(Icons.flip, 'উল্টাও', () => setState(() => _flipH = !_flipH)),
++            _panelButton(Icons.swap_vert, 'ওপর-নিচ', () => setState(() => _flipV = !_flipV)),
++          ],
++        );
++      case _Tool.filter:
++        return SingleChildScrollView(
++          scrollDirection: Axis.horizontal,
++          child: Row(
++            children: [
++              for (var i = 0; i < _filterNames.length; i++)
++                Padding(
++                  padding: const EdgeInsets.symmetric(horizontal: 4),
++                  child: ChoiceChip(
++                    label: Text(_filterNames[i]),
++                    selected: _filter == i,
++                    onSelected: (_) => setState(() => _filter = i),
++                  ),
++                ),
++            ],
++          ),
++        );
++      case _Tool.adjust:
++        return Column(
++          mainAxisSize: MainAxisSize.min,
++          children: [
++            _sliderRow('উজ্জ্বলতা', _brightness, -0.5, 0.5, (v) => setState(() => _brightness = v)),
++            _sliderRow('কনট্রাস্ট', _contrast, 0.5, 1.5, (v) => setState(() => _contrast = v)),
++            _sliderRow('রঙের জোর', _saturation, 0, 2, (v) => setState(() => _saturation = v)),
++          ],
++        );
++      case _Tool.text:
++        return Column(
++          mainAxisAlignment: MainAxisAlignment.center,
++          children: [
++            Row(
++              mainAxisAlignment: MainAxisAlignment.center,
++              children: [
++                FilledButton.icon(onPressed: _addText, icon: const Icon(Icons.text_fields), label: const Text('লেখা যোগ করো')),
++                const SizedBox(width: 8),
++                if (_texts.isNotEmpty)
++                  OutlinedButton.icon(
++                    onPressed: () => setState(() => _texts.removeLast()),
++                    icon: const Icon(Icons.undo),
++                    label: const Text('শেষটা মুছো'),
++                  ),
++              ],
++            ),
++            const SizedBox(height: 6),
++            _colorRow(),
++            _sliderRow(
++              'লেখার আকার',
++              _textSize,
++              0.03,
++              0.16,
++              (v) => setState(() {
++                _textSize = v;
++                if (_texts.isNotEmpty) _texts.last.sizeFraction = v;
++              }),
++            ),
++            const Text('লেখা টেনে জায়গা বদলাও', style: TextStyle(color: Colors.white70, fontSize: 12)),
++          ],
++        );
++      case _Tool.draw:
++        return Column(
++          mainAxisAlignment: MainAxisAlignment.center,
++          children: [
++            _colorRow(),
++            _sliderRow('তুলির মোটা', _brush, 0.004, 0.04, (v) => setState(() => _brush = v)),
++            Row(
++              mainAxisAlignment: MainAxisAlignment.center,
++              children: [
++                if (_strokes.isNotEmpty)
++                  OutlinedButton.icon(
++                    onPressed: () => setState(() => _strokes.removeLast()),
++                    icon: const Icon(Icons.undo),
++                    label: const Text('শেষটা মুছো'),
++                  ),
++                if (_strokes.isNotEmpty) const SizedBox(width: 8),
++                if (_strokes.isNotEmpty)
++                  OutlinedButton.icon(
++                    onPressed: () => setState(() => _strokes.clear()),
++                    icon: const Icon(Icons.delete_outline),
++                    label: const Text('সব আঁকা মুছো'),
++                  ),
++              ],
++            ),
++          ],
++        );
++    }
++  }
++
++  Widget _panelButton(IconData icon, String label, VoidCallback onPressed) {
++    return Column(
++      mainAxisSize: MainAxisSize.min,
++      children: [
++        IconButton.filledTonal(onPressed: onPressed, icon: Icon(icon)),
++        const SizedBox(height: 4),
++        Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
++      ],
++    );
++  }
++
++  Widget _sliderRow(String label, double value, double min, double max, ValueChanged<double> onChanged) {
++    return Row(
++      children: [
++        SizedBox(
++          width: 84,
++          child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 13)),
++        ),
++        Expanded(
++          child: Slider(value: value.clamp(min, max), min: min, max: max, onChanged: onChanged),
++        ),
++      ],
++    );
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final tools = <(_Tool, IconData, String)>[
++      (_Tool.crop, Icons.crop, 'কাটো'),
++      (_Tool.rotate, Icons.rotate_right, 'ঘোরাও'),
++      (_Tool.filter, Icons.auto_fix_high, 'ফিল্টার'),
++      (_Tool.adjust, Icons.tune, 'আলো-রং'),
++      (_Tool.text, Icons.text_fields, 'লেখা'),
++      (_Tool.draw, Icons.brush, 'আঁকো'),
++    ];
++    return Scaffold(
++      backgroundColor: Colors.black,
++      appBar: AppBar(
++        backgroundColor: Colors.black,
++        foregroundColor: Colors.white,
++        title: const Text('ছবি এডিট'),
++        actions: [
++          TextButton.icon(
++            onPressed: _image == null || _saving ? null : _save,
++            icon: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save, color: Color(0xFF22C55E)),
++            label: const Text(
++              'সেভ করো',
++              style: TextStyle(color: Color(0xFF22C55E), fontWeight: FontWeight.bold),
++            ),
++          ),
++        ],
++      ),
++      body: _error != null
++          ? Center(
++              child: Text(_error!, style: const TextStyle(color: Colors.white)),
++            )
++          : _image == null
++          ? const Center(child: CircularProgressIndicator())
++          : Column(
++              children: [
++                Expanded(
++                  child: Padding(
++                    padding: const EdgeInsets.all(12),
++                    child: Center(
++                      child: AspectRatio(
++                        aspectRatio: _tool == _Tool.crop ? _rotatedSize.width / _rotatedSize.height : _outputAspect,
++                        child: LayoutBuilder(
++                          builder: (context, constraints) {
++                            final size = constraints.biggest;
++                            Offset normalize(Offset local) => Offset(
++                              (local.dx / size.width).clamp(0, 1),
++                              (local.dy / size.height).clamp(0, 1),
++                            );
++                            return GestureDetector(
++                              onPanStart: (details) {
++                                final n = normalize(details.localPosition);
++                                switch (_tool) {
++                                  case _Tool.crop:
++                                    _onCropPanStart(n);
++                                  case _Tool.draw:
++                                    setState(() => _currentStroke = _Stroke([n], _color, _brush));
++                                  case _Tool.text:
++                                    if (_texts.isNotEmpty) setState(() => _texts.last.pos = n);
++                                  default:
++                                    break;
++                                }
++                              },
++                              onPanUpdate: (details) {
++                                final n = normalize(details.localPosition);
++                                switch (_tool) {
++                                  case _Tool.crop:
++                                    _onCropPanUpdate(
++                                      n,
++                                      Offset(details.delta.dx / size.width, details.delta.dy / size.height),
++                                    );
++                                  case _Tool.draw:
++                                    setState(() => _currentStroke?.points.add(n));
++                                  case _Tool.text:
++                                    if (_texts.isNotEmpty) setState(() => _texts.last.pos = n);
++                                  default:
++                                    break;
++                                }
++                              },
++                              onPanEnd: (_) {
++                                if (_tool == _Tool.draw && _currentStroke != null) {
++                                  setState(() {
++                                    _strokes.add(_currentStroke!);
++                                    _currentStroke = null;
++                                  });
++                                }
++                                _dragCorner = null;
++                              },
++                              child: CustomPaint(
++                                size: size,
++                                painter: _EditorPainter(this, cropMode: _tool == _Tool.crop),
++                              ),
++                            );
++                          },
++                        ),
++                      ),
++                    ),
++                  ),
++                ),
++                Container(
++                  color: const Color(0xFF161616),
++                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
++                  child: SizedBox(height: 148, child: Center(child: _toolPanel())),
++                ),
++                Container(
++                  color: const Color(0xFF161616),
++                  padding: const EdgeInsets.only(bottom: 10, top: 2),
++                  child: Row(
++                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
++                    children: [
++                      for (final (tool, icon, label) in tools)
++                        InkWell(
++                          onTap: () => setState(() => _tool = tool),
++                          borderRadius: BorderRadius.circular(12),
++                          child: Padding(
++                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
++                            child: Column(
++                              mainAxisSize: MainAxisSize.min,
++                              children: [
++                                Icon(icon, color: _tool == tool ? const Color(0xFF22C55E) : Colors.white70),
++                                const SizedBox(height: 3),
++                                Text(
++                                  label,
++                                  style: TextStyle(
++                                    color: _tool == tool ? const Color(0xFF22C55E) : Colors.white70,
++                                    fontSize: 12,
++                                    fontWeight: _tool == tool ? FontWeight.bold : FontWeight.normal,
++                                  ),
++                                ),
++                              ],
++                            ),
++                          ),
++                        ),
++                    ],
++                  ),
++                ),
++              ],
++            ),
++    );
++  }
++}
++
++class _EditorPainter extends CustomPainter {
++  final _AmarPhotoEditorPageState state;
++  final bool cropMode;
++  _EditorPainter(this.state, {required this.cropMode});
++
++  @override
++  void paint(Canvas canvas, Size size) => state._paint(canvas, size, cropMode: cropMode);
++
++  @override
++  bool shouldRepaint(covariant _EditorPainter oldDelegate) => true;
++}
 diff --git a/lib/widgets/filter_grids/albums_page.dart b/lib/widgets/filter_grids/albums_page.dart
 index 2fc285d..b65984f 100644
 --- a/lib/widgets/filter_grids/albums_page.dart
@@ -6999,6 +7903,41 @@ index 0000000..4fa4682
 +    onTap: checkForAmarUpdate,
 +  );
 +}
+diff --git a/lib/widgets/viewer/action/entry_action_delegate.dart b/lib/widgets/viewer/action/entry_action_delegate.dart
+index 36240c6..69ec5d3 100644
+--- a/lib/widgets/viewer/action/entry_action_delegate.dart
++++ b/lib/widgets/viewer/action/entry_action_delegate.dart
+@@ -30,6 +30,7 @@ import 'package:aves/widgets/dialogs/aves_confirmation_dialog.dart';
+ import 'package:aves/widgets/dialogs/aves_dialog.dart';
+ import 'package:aves/widgets/dialogs/convert_entry_dialog.dart';
+ import 'package:aves/widgets/dialogs/entry_editors/rename_entry_dialog.dart';
++import 'package:aves/widgets/editor/amar_photo_editor.dart';
+ import 'package:aves/widgets/settings/settings_page.dart';
+ import 'package:aves/widgets/viewer/action/entry_info_action_delegate.dart';
+ import 'package:aves/widgets/viewer/action/printer.dart';
+@@ -253,6 +254,22 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
+           ).dispatch(context);
+         }
+       case .edit:
++        if (targetEntry.isImage && !targetEntry.isSvg) {
++          // Amar Gallery built-in photo editor; saves as a new photo
++          Navigator.maybeOf(context)
++              ?.push<String>(
++                MaterialPageRoute(
++                  settings: const RouteSettings(name: AmarPhotoEditorPage.routeName),
++                  builder: (context) => AmarPhotoEditorPage(entry: targetEntry),
++                ),
++              )
++              .then((resultUri) async {
++                if (resultUri != null && context.mounted) {
++                  await _handleEditResult(context, resultUri, 'image/jpeg');
++                }
++              });
++          break;
++        }
+         appService.edit(targetEntry.uri, targetEntry.mimeType).then((fields) async {
+           final error = fields['error'] as String?;
+           if (error == null) {
 diff --git a/lib/widgets/viewer/visual/entry_page_view.dart b/lib/widgets/viewer/visual/entry_page_view.dart
 index 9ab0648..d2a1c5c 100644
 --- a/lib/widgets/viewer/visual/entry_page_view.dart
@@ -7034,7 +7973,7 @@ index 9ab0648..d2a1c5c 100644
  
    // side gesture handling by precedence:
 diff --git a/pubspec.yaml b/pubspec.yaml
-index 8384c34..184c7d1 100644
+index 8384c34..9223b0e 100644
 --- a/pubspec.yaml
 +++ b/pubspec.yaml
 @@ -8,12 +8,12 @@ publish_to: none
@@ -7042,7 +7981,7 @@ index 8384c34..184c7d1 100644
  # - edit Play Store changelog: /whatsnew/whatsnew-en-US
  # - run `scripts/apply_version_bump.sh`
 -version: 1.15.14+188
-+version: 13.7.0+139
++version: 13.8.0+140
  
  environment:
    # this project bundles Flutter SDK via `flutter_wrapper`
