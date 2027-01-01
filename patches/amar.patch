@@ -111,7 +111,7 @@ index 49f4685..0319455 100644
      <!-- Required to query activities that can process text, see:
           https://developer.android.com/training/package-visibility and
 diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt b/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt
-index de6d970..e85e13f 100644
+index de6d970..77866d6 100644
 --- a/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt
 +++ b/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt
 @@ -109,6 +109,16 @@ open class MainActivity : FlutterFragmentActivity() {
@@ -131,7 +131,7 @@ index de6d970..e85e13f 100644
  
          ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { view, windowInsets ->
              val insets = ViewCompat.onApplyWindowInsets(view, windowInsets)
-@@ -178,6 +188,78 @@ open class MainActivity : FlutterFragmentActivity() {
+@@ -178,6 +188,87 @@ open class MainActivity : FlutterFragmentActivity() {
          MethodChannel(messenger, WallpaperHandler.CHANNEL).setMethodCallHandler(WallpaperHandler(this))
          // - need Activity
          MethodChannel(messenger, AppProfileHandler.CHANNEL).setMethodCallHandler(AppProfileHandler(this))
@@ -202,6 +202,15 @@ index de6d970..e85e13f 100644
 +                            data = Uri.parse("package:$packageName")
 +                        })
 +                    } catch (_: Exception) {}
++                    result.success(null)
++                }
++                else -> result.notImplemented()
++            }
++        }
++        MethodChannel(messenger, "amar/update_check").setMethodCallHandler { call, result ->
++            when (call.method) {
++                "checkNow" -> {
++                    UpdateCheck.check(this, manual = true)
 +                    result.success(null)
 +                }
 +                else -> result.notImplemented()
@@ -674,21 +683,21 @@ index 0000000..98ddd08
 +}
 diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/UpdateCheck.kt b/android/app/src/main/kotlin/deckers/thibault/aves/UpdateCheck.kt
 new file mode 100644
-index 0000000..92a7b22
+index 0000000..fc4fb9d
 --- /dev/null
 +++ b/android/app/src/main/kotlin/deckers/thibault/aves/UpdateCheck.kt
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,147 @@
 +package deckers.thibault.aves
 +
 +import android.app.Activity
 +import android.app.AlertDialog
-+import android.content.Context
 +import android.content.Intent
 +import android.net.Uri
 +import android.util.Log
 +import org.json.JSONObject
 +import java.net.HttpURLConnection
 +import java.net.URL
++import java.util.concurrent.atomic.AtomicBoolean
 +import kotlin.concurrent.thread
 +
 +/**
@@ -699,88 +708,117 @@ index 0000000..92a7b22
 + * The downloaded APK is signed with the same permanent key, so Android
 + * installs it as an update over the existing app (no uninstall needed).
 + *
++ * The check runs every time the app opens (no daily throttle: with several
++ * releases in one day a throttle hid new versions until the next day).
++ * A manual check (Settings/About "আপডেট দেখো" button) also reports when
++ * the app is already up to date or the check could not be completed.
++ *
 + * Note: this only works while the repository is public. With a private
-+ * repository GitHub returns 404 for unauthenticated requests and the check
-+ * silently does nothing. No token is embedded in the app.
++ * repository GitHub returns 404 for unauthenticated requests. No token is
++ * embedded in the app.
 + */
 +object UpdateCheck {
 +    private const val LOG_TAG = "AmarUpdateCheck"
 +    private const val LATEST_RELEASE_URL =
 +        "https://api.github.com/repos/Milon2526/amar-gallery/releases/latest"
-+    private const val PREFS = "amar_update_check"
-+    private const val KEY_LAST_CHECK = "last_check_ms"
-+    private const val CHECK_INTERVAL_MS = 24L * 60 * 60 * 1000 // once a day
 +
-+    fun check(activity: Activity) {
-+        try {
-+            val prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-+            val now = System.currentTimeMillis()
-+            if (now - prefs.getLong(KEY_LAST_CHECK, 0L) < CHECK_INTERVAL_MS) return
-+            prefs.edit().putLong(KEY_LAST_CHECK, now).apply()
++    // Avoid overlapping checks/dialogs within one app session.
++    private val inFlight = AtomicBoolean(false)
 +
-+            val currentVersion = try {
-+                activity.packageManager.getPackageInfo(activity.packageName, 0).versionName ?: return
-+            } catch (e: Exception) {
-+                return
-+            }
++    fun check(activity: Activity, manual: Boolean = false) {
++        if (!inFlight.compareAndSet(false, true)) return
++        val currentVersion = try {
++            activity.packageManager.getPackageInfo(activity.packageName, 0).versionName
++        } catch (e: Exception) {
++            null
++        }
++        if (currentVersion == null) {
++            inFlight.set(false)
++            if (manual) showMessage(activity, "আপডেট দেখা যায়নি। আবার চেষ্টা করো।")
++            return
++        }
 +
-+            thread(isDaemon = true) {
-+                try {
-+                    val connection = URL(LATEST_RELEASE_URL).openConnection() as HttpURLConnection
-+                    connection.connectTimeout = 10_000
-+                    connection.readTimeout = 10_000
-+                    connection.setRequestProperty("Accept", "application/vnd.github+json")
-+                    connection.setRequestProperty("User-Agent", "AmarGallery")
-+                    if (connection.responseCode != 200) {
-+                        Log.i(LOG_TAG, "update check HTTP ${connection.responseCode}")
-+                        return@thread
++        thread(isDaemon = true) {
++            try {
++                val connection = URL(LATEST_RELEASE_URL).openConnection() as HttpURLConnection
++                connection.connectTimeout = 10_000
++                connection.readTimeout = 10_000
++                connection.setRequestProperty("Accept", "application/vnd.github+json")
++                connection.setRequestProperty("User-Agent", "AmarGallery")
++                if (connection.responseCode != 200) {
++                    Log.i(LOG_TAG, "update check HTTP ${connection.responseCode}")
++                    if (manual) showMessage(activity, "আপডেট দেখা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করো।")
++                    return@thread
++                }
++                val body = connection.inputStream.bufferedReader().use { it.readText() }
++                val json = JSONObject(body)
++                val tag = json.optString("tag_name").removePrefix("v").trim()
++                if (tag.isEmpty()) {
++                    if (manual) showMessage(activity, "আপডেট দেখা যায়নি। আবার চেষ্টা করো।")
++                    return@thread
++                }
++                if (!isNewer(tag, currentVersion)) {
++                    if (manual) {
++                        showMessage(activity, "তুমি সবচেয়ে নতুন ভার্সনই ব্যবহার করছো ($currentVersion)।")
 +                    }
-+                    val body = connection.inputStream.bufferedReader().use { it.readText() }
-+                    val json = JSONObject(body)
-+                    val tag = json.optString("tag_name").removePrefix("v").trim()
-+                    if (tag.isEmpty() || !isNewer(tag, currentVersion)) return@thread
++                    return@thread
++                }
 +
-+                    // Prefer a direct .apk asset; fall back to the release page.
-+                    var downloadUrl = json.optString("html_url")
-+                    val assets = json.optJSONArray("assets")
-+                    if (assets != null) {
-+                        for (i in 0 until assets.length()) {
-+                            val asset = assets.optJSONObject(i) ?: continue
-+                            if (asset.optString("name").endsWith(".apk", ignoreCase = true)) {
-+                                downloadUrl = asset.optString("browser_download_url")
-+                                break
-+                            }
++                // Prefer a direct .apk asset; fall back to the release page.
++                var downloadUrl = json.optString("html_url")
++                val assets = json.optJSONArray("assets")
++                if (assets != null) {
++                    for (i in 0 until assets.length()) {
++                        val asset = assets.optJSONObject(i) ?: continue
++                        if (asset.optString("name").endsWith(".apk", ignoreCase = true)) {
++                            downloadUrl = asset.optString("browser_download_url")
++                            break
 +                        }
 +                    }
-+                    if (downloadUrl.isEmpty()) return@thread
-+
-+                    activity.runOnUiThread {
-+                        if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
-+                        AlertDialog.Builder(activity)
-+                            .setTitle("Amar Gallery আপডেট")
-+                            .setMessage(
-+                                "নতুন ভার্সন $tag এসেছে। এখন আছে $currentVersion।\n" +
-+                                    "আপডেট করলে আগের অ্যাপ মুছতে হবে না, ওপরেই বসবে।"
-+                            )
-+                            .setPositiveButton("আপডেট করো") { _, _ ->
-+                                try {
-+                                    activity.startActivity(
-+                                        Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl))
-+                                    )
-+                                } catch (e: Exception) {
-+                                    Log.w(LOG_TAG, "could not open download", e)
-+                                }
-+                            }
-+                            .setNegativeButton("পরে", null)
-+                            .show()
-+                    }
-+                } catch (e: Exception) {
-+                    // Never let an update check disturb the gallery.
-+                    Log.i(LOG_TAG, "update check failed: ${e.message}")
 +                }
++                if (downloadUrl.isEmpty()) {
++                    if (manual) showMessage(activity, "আপডেট দেখা যায়নি। আবার চেষ্টা করো।")
++                    return@thread
++                }
++
++                activity.runOnUiThread {
++                    if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
++                    AlertDialog.Builder(activity)
++                        .setTitle("Amar Gallery আপডেট")
++                        .setMessage(
++                            "নতুন ভার্সন $tag এসেছে। এখন আছে $currentVersion।\n" +
++                                "আপডেট করলে আগের অ্যাপ মুছতে হবে না, ওপরেই বসবে।"
++                        )
++                        .setPositiveButton("আপডেট করো") { _, _ ->
++                            try {
++                                activity.startActivity(
++                                    Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl))
++                                )
++                            } catch (e: Exception) {
++                                Log.w(LOG_TAG, "could not open download", e)
++                            }
++                        }
++                        .setNegativeButton("পরে", null)
++                        .show()
++                }
++            } catch (e: Exception) {
++                // Never let an automatic update check disturb the gallery.
++                Log.i(LOG_TAG, "update check failed: ${e.message}")
++                if (manual) showMessage(activity, "আপডেট দেখা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করো।")
++            } finally {
++                inFlight.set(false)
 +            }
-+        } catch (e: Exception) {
-+            Log.i(LOG_TAG, "update check setup failed: ${e.message}")
++        }
++    }
++
++    private fun showMessage(activity: Activity, message: String) {
++        activity.runOnUiThread {
++            if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
++            AlertDialog.Builder(activity)
++                .setTitle("Amar Gallery আপডেট")
++                .setMessage(message)
++                .setPositiveButton("ঠিক আছে", null)
++                .show()
 +        }
 +    }
 +
@@ -5786,16 +5824,23 @@ index 5dc503a..cf5661e 100644
      );
  
 diff --git a/lib/widgets/about/app_ref.dart b/lib/widgets/about/app_ref.dart
-index 97f921f..47c2660 100644
+index 97f921f..849015f 100644
 --- a/lib/widgets/about/app_ref.dart
 +++ b/lib/widgets/about/app_ref.dart
-@@ -1,4 +1,5 @@
+@@ -1,10 +1,12 @@
  import 'package:aves/model/device.dart';
 +import 'package:aves/widgets/aves_app.dart';
  import 'package:aves/theme/icons.dart';
  import 'package:aves/theme/styles.dart';
  import 'package:aves/widgets/about/policy_page.dart';
-@@ -20,6 +21,14 @@ class AppReference extends StatelessWidget {
+ import 'package:aves/widgets/common/basic/link_chip.dart';
+ import 'package:aves/widgets/common/extensions/build_context.dart';
+ import 'package:aves/widgets/common/identity/aves_logo.dart';
++import 'package:aves/widgets/settings/update_check/update_check.dart';
+ import 'package:material_ui/material_ui.dart';
+ 
+ class AppReference extends StatelessWidget {
+@@ -20,6 +22,20 @@ class AppReference extends StatelessWidget {
          children: [
            _buildAvesLine(context),
            const SizedBox(height: 16),
@@ -5807,10 +5852,16 @@ index 97f921f..47c2660 100644
 +            textAlign: TextAlign.center,
 +          ),
 +          const SizedBox(height: 16),
++          FilledButton.icon(
++            onPressed: checkForAmarUpdate,
++            icon: const Icon(Icons.refresh),
++            label: const Text('আপডেট দেখো'),
++          ),
++          const SizedBox(height: 16),
            Wrap(
              alignment: .center,
              spacing: 16,
-@@ -31,6 +40,73 @@ class AppReference extends StatelessWidget {
+@@ -31,6 +47,73 @@ class AppReference extends StatelessWidget {
      );
    }
  
@@ -5884,7 +5935,7 @@ index 97f921f..47c2660 100644
    Widget _buildAvesLine(BuildContext context) {
      final textScaler = MediaQuery.textScalerOf(context);
      final appName = context.l10n.appName;
-@@ -47,9 +123,13 @@ class AppReference extends StatelessWidget {
+@@ -47,9 +130,13 @@ class AppReference extends StatelessWidget {
          AvesLogo(
            size: textScaler.scale(fontSize) * 1.3,
          ),
@@ -5901,7 +5952,7 @@ index 97f921f..47c2660 100644
          ),
          Text(
            device.packageVersion,
-@@ -68,7 +148,7 @@ class AppReference extends StatelessWidget {
+@@ -68,7 +155,7 @@ class AppReference extends StatelessWidget {
            size: 24,
          ),
          text: 'GitHub',
@@ -6863,10 +6914,10 @@ index 0000000..0798e8c
 +  }
 +}
 diff --git a/lib/widgets/settings/settings_page.dart b/lib/widgets/settings/settings_page.dart
-index e2ca72b..a37c848 100644
+index e2ca72b..0e49f5f 100644
 --- a/lib/widgets/settings/settings_page.dart
 +++ b/lib/widgets/settings/settings_page.dart
-@@ -6,6 +6,7 @@ import 'package:aves/widgets/settings/display/display.dart';
+@@ -6,10 +6,12 @@ import 'package:aves/widgets/settings/display/display.dart';
  import 'package:aves/widgets/settings/language/language.dart';
  import 'package:aves/widgets/settings/navigation/navigation.dart';
  import 'package:aves/widgets/settings/privacy/privacy.dart';
@@ -6874,14 +6925,80 @@ index e2ca72b..a37c848 100644
  import 'package:aves/widgets/settings/settings_definition.dart';
  import 'package:aves/widgets/settings/settings_mobile_page.dart';
  import 'package:aves/widgets/settings/settings_tv_page.dart';
-@@ -21,6 +22,7 @@ class SettingsPage extends StatelessWidget {
+ import 'package:aves/widgets/settings/thumbnails/thumbnails.dart';
++import 'package:aves/widgets/settings/update_check/update_check.dart';
+ import 'package:aves/widgets/settings/video/video.dart';
+ import 'package:aves/widgets/settings/viewer/viewer.dart';
+ import 'package:flutter/scheduler.dart';
+@@ -21,6 +23,8 @@ class SettingsPage extends StatelessWidget {
    static const routeName = '/settings';
  
    static final List<SettingsSection> sections = [
++    UpdateCheckSection(),
 +    ScreenshotGuardSection(),
      NavigationSection(),
      ThumbnailsSection(),
      ViewerSection(),
+diff --git a/lib/widgets/settings/update_check/update_check.dart b/lib/widgets/settings/update_check/update_check.dart
+new file mode 100644
+index 0000000..4fa4682
+--- /dev/null
++++ b/lib/widgets/settings/update_check/update_check.dart
+@@ -0,0 +1,54 @@
++import 'package:aves/theme/colors.dart';
++import 'package:aves/widgets/settings/common/tile_leading.dart';
++import 'package:aves/widgets/settings/settings_definition.dart';
++import 'package:flutter/services.dart';
++import 'package:material_ui/material_ui.dart';
++import 'package:provider/provider.dart';
++
++// Amar Gallery update check. Native side: UpdateCheck.kt.
++// The app also checks automatically every time it opens; this button
++// lets the user check on demand and always reports the result.
++const _channel = MethodChannel('amar/update_check');
++
++Future<void> checkForAmarUpdate() async {
++  try {
++    await _channel.invokeMethod<void>('checkNow');
++  } catch (_) {
++    // Native side shows the result dialog; nothing to do here.
++  }
++}
++
++class UpdateCheckSection extends SettingsSection {
++  @override
++  String get key => 'update_check';
++
++  @override
++  Widget icon(BuildContext context) => SettingsTileLeading(
++    icon: Icons.system_update_outlined,
++    color: context.select<AvesColorsData, Color>((v) => v.privacy),
++  );
++
++  @override
++  String title(BuildContext context) => 'আপডেট';
++
++  @override
++  Future<List<SettingsTile>> tiles(BuildContext context) async => [
++    SettingsTileUpdateCheck(),
++  ];
++}
++
++class SettingsTileUpdateCheck extends SettingsTile {
++  @override
++  List<String> get settingKeys => ['update_check'];
++
++  @override
++  String title(BuildContext context) => 'আপডেট দেখো';
++
++  @override
++  Widget build(BuildContext context) => const ListTile(
++    leading: Icon(Icons.refresh),
++    title: Text('আপডেট দেখো'),
++    subtitle: Text('নতুন ভার্সন এসেছে কিনা এখনই দেখো'),
++    onTap: checkForAmarUpdate,
++  );
++}
 diff --git a/lib/widgets/viewer/visual/entry_page_view.dart b/lib/widgets/viewer/visual/entry_page_view.dart
 index 9ab0648..d2a1c5c 100644
 --- a/lib/widgets/viewer/visual/entry_page_view.dart
@@ -6917,7 +7034,7 @@ index 9ab0648..d2a1c5c 100644
  
    // side gesture handling by precedence:
 diff --git a/pubspec.yaml b/pubspec.yaml
-index 8384c34..2461844 100644
+index 8384c34..184c7d1 100644
 --- a/pubspec.yaml
 +++ b/pubspec.yaml
 @@ -8,12 +8,12 @@ publish_to: none
@@ -6925,7 +7042,7 @@ index 8384c34..2461844 100644
  # - edit Play Store changelog: /whatsnew/whatsnew-en-US
  # - run `scripts/apply_version_bump.sh`
 -version: 1.15.14+188
-+version: 13.6.0+138
++version: 13.7.0+139
  
  environment:
    # this project bundles Flutter SDK via `flutter_wrapper`
