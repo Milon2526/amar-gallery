@@ -1,0 +1,479 @@
+diff --git a/android/app/build.gradle.kts b/android/app/build.gradle.kts
+index fa86f05..5d7da29 100644
+--- a/android/app/build.gradle.kts
++++ b/android/app/build.gradle.kts
+@@ -61,7 +61,7 @@ android {
+     }
+ 
+     defaultConfig {
+-        applicationId = packageName
++        applicationId = "com.milon.amargallery"
+         minSdk = flutter.minSdkVersion
+         targetSdk = flutter.targetSdkVersion
+         versionCode = flutter.versionCode
+@@ -114,7 +114,7 @@ android {
+             // check offending libraries with `fdroidserver`
+             // cf https://f-droid.org/en/docs/Submitting_to_F-Droid_Quick_Start_Guide/
+             dimension = "store"
+-            applicationIdSuffix = ".libre"
++            // applicationIdSuffix removed for Amar Gallery
+         }
+     }
+ 
+diff --git a/android/app/src/libre/res/values/strings.xml b/android/app/src/libre/res/values/strings.xml
+index b451c08..d3e1db4 100644
+--- a/android/app/src/libre/res/values/strings.xml
++++ b/android/app/src/libre/res/values/strings.xml
+@@ -1,4 +1,4 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves Libre</string>
++    <string name="app_name">Amar Gallery</string>
+ </resources>
+\ No newline at end of file
+diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
+index 49f4685..700b523 100644
+--- a/android/app/src/main/AndroidManifest.xml
++++ b/android/app/src/main/AndroidManifest.xml
+@@ -51,6 +51,8 @@
+         tools:ignore="ProtectedPermissions" />
+     <!-- to show analysis service progress via notification -->
+     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
++    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
++    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+     <!-- to change wallpaper -->
+     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+     <!-- TODO TLAD [permission] remove when this is fixed: https://github.com/flutter/flutter/issues/42451 -->
+@@ -356,6 +358,19 @@
+         <meta-data
+             android:name="io.flutter.embedding.android.EnableHcpp"
+             android:value="true" />
++            <!-- Screenshot Guard (Amar Gallery) -->
++        <service
++            android:name=".ScreenshotGuardService"
++            android:exported="false"
++            android:foregroundServiceType="dataSync" />
++        <activity
++            android:name=".ScreenshotGuardActivity"
++            android:exported="true"
++            android:excludeFromRecents="true"
++            android:theme="@android:style/Theme.DeviceDefault.Dialog" />
++        <receiver
++            android:name=".ScreenshotDeleteReceiver"
++            android:exported="false" />
+     </application>
+     <!-- Required to query activities that can process text, see:
+          https://developer.android.com/training/package-visibility and
+diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt b/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt
+index de6d970..2d7ed25 100644
+--- a/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt
++++ b/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt
+@@ -94,6 +94,7 @@ open class MainActivity : FlutterFragmentActivity() {
+     override fun onCreate(savedInstanceState: Bundle?) {
+         Log.i(LOG_TAG, "onCreate intent=$intent")
+         logExtras(intent, "onCreate")
++        ScreenshotGuard.startService(this)
+ 
+ //        StrictMode.setThreadPolicy(
+ //            StrictMode.ThreadPolicy.Builder()
+diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/ScreenshotGuard.kt b/android/app/src/main/kotlin/deckers/thibault/aves/ScreenshotGuard.kt
+new file mode 100644
+index 0000000..f890699
+--- /dev/null
++++ b/android/app/src/main/kotlin/deckers/thibault/aves/ScreenshotGuard.kt
+@@ -0,0 +1,327 @@
++package deckers.thibault.aves
++
++// Screenshot Guard (ScreenSweep-style), added for Amar Gallery.
++// Detects new screenshots via MediaStore, asks keep/delete with a delay,
++// then silently moves the file to the app trash (no notification at delete time).
++// Trash items can be restored from ScreenshotGuardActivity (mode=trash).
++
++import android.app.Activity
++import android.app.AlarmManager
++import android.app.NotificationChannel
++import android.app.NotificationManager
++import android.app.PendingIntent
++import android.app.Service
++import android.content.BroadcastReceiver
++import android.content.ContentUris
++import android.content.ContentValues
++import android.content.Context
++import android.content.Intent
++import android.database.ContentObserver
++import android.net.Uri
++import android.os.Build
++import android.os.Bundle
++import android.os.Handler
++import android.os.IBinder
++import android.os.Looper
++import android.provider.MediaStore
++import android.view.Gravity
++import android.widget.Button
++import android.widget.LinearLayout
++import android.widget.ScrollView
++import android.widget.TextView
++import android.widget.Toast
++import androidx.core.app.NotificationCompat
++import java.io.File
++
++object ScreenshotGuard {
++    const val PREFS = "screenshot_guard"
++    const val KEY_ENABLED = "enabled"
++    const val EXTRA_URI = "uri"
++    const val EXTRA_MODE = "mode"
++
++    // label (Bengali) to delay in minutes; -1 = never delete
++    val OPTIONS = listOf(
++        "১০ মিনিট পর মুছবে" to 10L,
++        "১ ঘণ্টা পর মুছবে" to 60L,
++        "৫ ঘণ্টা পর মুছবে" to 300L,
++        "৬ ঘণ্টা পর মুছবে" to 360L,
++        "২৪ ঘণ্টা পর মুছবে" to 1440L,
++        "২ দিন পর মুছবে" to 2880L,
++        "৩ দিন পর মুছবে" to 4320L,
++        "৪ দিন পর মুছবে" to 5760L,
++        "৭ দিন পর মুছবে" to 10080L,
++        "৩০ দিন পর মুছবে" to 43200L,
++        "মুছবে না, রেখে দাও" to -1L,
++    )
++
++    fun isEnabled(context: Context): Boolean =
++        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, true)
++
++    fun setEnabled(context: Context, enabled: Boolean) {
++        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
++            .putBoolean(KEY_ENABLED, enabled).apply()
++        if (enabled) startService(context) else context.stopService(Intent(context, ScreenshotGuardService::class.java))
++    }
++
++    fun startService(context: Context) {
++        if (!isEnabled(context)) return
++        val intent = Intent(context, ScreenshotGuardService::class.java)
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
++        else context.startService(intent)
++    }
++
++    fun trashDir(context: Context): File = File(context.filesDir, "screenshot_trash").apply { mkdirs() }
++
++    fun scheduleDelete(context: Context, uri: Uri, delayMinutes: Long) {
++        val trigger = System.currentTimeMillis() + delayMinutes * 60_000L
++        val intent = Intent(context, ScreenshotDeleteReceiver::class.java).apply {
++            data = uri
++            putExtra(EXTRA_URI, uri.toString())
++        }
++        val pi = PendingIntent.getBroadcast(
++            context, uri.hashCode(), intent,
++            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
++        )
++        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
++        try {
++            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pi)
++        } catch (_: SecurityException) {
++            am.set(AlarmManager.RTC_WAKEUP, trigger, pi)
++        }
++    }
++
++    // Copy to app trash, then delete original silently. Returns true if original removed.
++    fun moveToTrash(context: Context, uri: Uri): Boolean {
++        return try {
++            var name = "screenshot_${System.currentTimeMillis()}.png"
++            context.contentResolver.query(uri, arrayOf(MediaStore.Images.Media.DISPLAY_NAME), null, null, null)?.use { c ->
++                if (c.moveToFirst()) c.getString(0)?.let { name = it }
++            }
++            val dest = File(trashDir(context), "${System.currentTimeMillis()}_$name")
++            context.contentResolver.openInputStream(uri)?.use { input ->
++                dest.outputStream().use { input.copyTo(it) }
++            } ?: return false
++            try {
++                context.contentResolver.delete(uri, null, null) > 0
++            } catch (_: SecurityException) {
++                // Android may require user confirmation to delete another app's image.
++                // Keep the trash copy; the original stays until the user deletes it.
++                false
++            }
++        } catch (_: Exception) {
++            false
++        }
++    }
++
++    fun restoreFromTrash(context: Context, file: File): Boolean {
++        return try {
++            val values = ContentValues().apply {
++                put(MediaStore.Images.Media.DISPLAY_NAME, file.name.substringAfter('_', file.name))
++                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
++                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
++                    put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Screenshots")
++                    put(MediaStore.Images.Media.IS_PENDING, 1)
++                }
++            }
++            val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
++                ?: return false
++            context.contentResolver.openOutputStream(uri)?.use { out ->
++                file.inputStream().use { it.copyTo(out) }
++            }
++            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
++                values.clear()
++                values.put(MediaStore.Images.Media.IS_PENDING, 0)
++                context.contentResolver.update(uri, values, null, null)
++            }
++            file.delete()
++            true
++        } catch (_: Exception) {
++            false
++        }
++    }
++}
++
++class ScreenshotGuardService : Service() {
++    private var observer: ContentObserver? = null
++    private var lastId = -1L
++
++    override fun onBind(intent: Intent?): IBinder? = null
++
++    override fun onCreate() {
++        super.onCreate()
++        val channelId = "screenshot_guard"
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
++            val nm = getSystemService(NotificationManager::class.java)
++            nm.createNotificationChannel(
++                NotificationChannel(channelId, "Screenshot Guard", NotificationManager.IMPORTANCE_MIN)
++            )
++        }
++        val notification = NotificationCompat.Builder(this, channelId)
++            .setContentTitle("Screenshot Guard চালু আছে")
++            .setSmallIcon(android.R.drawable.ic_menu_camera)
++            .setPriority(NotificationCompat.PRIORITY_MIN)
++            .setOngoing(true)
++            .build()
++        startForeground(4711, notification)
++
++        lastId = latestScreenshotId()
++        observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
++            override fun onChange(selfChange: Boolean, uri: Uri?) {
++                checkNewScreenshot()
++            }
++        }
++        contentResolver.registerContentObserver(
++            MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, observer!!
++        )
++    }
++
++    private fun latestScreenshotId(): Long {
++        var id = -1L
++        val projection = arrayOf(MediaStore.Images.Media._ID)
++        val selection = "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ? OR ${MediaStore.Images.Media.DATA} LIKE ?"
++        val args = arrayOf("%Screenshots%", "%Screenshots%")
++        try {
++            contentResolver.query(
++                MediaStore.Images.Media.EXTERNAL_CONTENT_URI, projection, selection, args,
++                "${MediaStore.Images.Media.DATE_ADDED} DESC"
++            )?.use { c -> if (c.moveToFirst()) id = c.getLong(0) }
++        } catch (_: Exception) {
++        }
++        return id
++    }
++
++    private fun checkNewScreenshot() {
++        val id = latestScreenshotId()
++        if (id <= 0 || id == lastId) return
++        lastId = id
++        val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
++        // Full-screen intent notification shows the popup activity.
++        val popupIntent = Intent(this, ScreenshotGuardActivity::class.java).apply {
++            putExtra(ScreenshotGuard.EXTRA_URI, uri.toString())
++            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
++        }
++        val pi = PendingIntent.getActivity(
++            this, id.toInt(), popupIntent,
++            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
++        )
++        val channelId = "screenshot_guard_popup"
++        val nm = getSystemService(NotificationManager::class.java)
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
++            nm.createNotificationChannel(
++                NotificationChannel(channelId, "Screenshot Guard Popup", NotificationManager.IMPORTANCE_HIGH)
++            )
++        }
++        val notification = NotificationCompat.Builder(this, channelId)
++            .setContentTitle("স্ক্রিনশট")
++            .setContentText("রাখবে নাকি মুছবে?")
++            .setSmallIcon(android.R.drawable.ic_menu_camera)
++            .setPriority(NotificationCompat.PRIORITY_HIGH)
++            .setCategory(NotificationCompat.CATEGORY_CALL)
++            .setFullScreenIntent(pi, true)
++            .setContentIntent(pi)
++            .setAutoCancel(true)
++            .build()
++        nm.notify(id.toInt(), notification)
++    }
++
++    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
++
++    override fun onDestroy() {
++        observer?.let { contentResolver.unregisterContentObserver(it) }
++        super.onDestroy()
++    }
++}
++
++class ScreenshotDeleteReceiver : BroadcastReceiver() {
++    override fun onReceive(context: Context, intent: Intent) {
++        val uriString = intent.getStringExtra(ScreenshotGuard.EXTRA_URI) ?: return
++        // Silent: no notification at delete time.
++        ScreenshotGuard.moveToTrash(context, Uri.parse(uriString))
++    }
++}
++
++class ScreenshotGuardActivity : Activity() {
++    override fun onCreate(savedInstanceState: Bundle?) {
++        super.onCreate(savedInstanceState)
++        val mode = intent.getStringExtra(ScreenshotGuard.EXTRA_MODE)
++        if (mode == "trash") showTrash() else showPopup()
++    }
++
++    private fun column(): LinearLayout = LinearLayout(this).apply {
++        orientation = LinearLayout.VERTICAL
++        setPadding(48, 48, 48, 48)
++        gravity = Gravity.CENTER_HORIZONTAL
++    }
++
++    private fun showPopup() {
++        val uriString = intent.getStringExtra(ScreenshotGuard.EXTRA_URI)
++        val layout = column()
++        layout.addView(TextView(this).apply {
++            text = "স্ক্রিনশট রাখবে নাকি মুছবে?"
++            textSize = 20f
++        })
++        for ((label, minutes) in ScreenshotGuard.OPTIONS) {
++            layout.addView(Button(this).apply {
++                text = label
++                setOnClickListener {
++                    if (minutes > 0 && uriString != null) {
++                        ScreenshotGuard.scheduleDelete(this@ScreenshotGuardActivity, Uri.parse(uriString), minutes)
++                        Toast.makeText(this@ScreenshotGuardActivity, "ঠিক আছে, সময় হলে ট্র্যাশে যাবে", Toast.LENGTH_SHORT).show()
++                    }
++                    finish()
++                }
++            })
++        }
++        layout.addView(Button(this).apply {
++            text = "ট্র্যাশ দেখো"
++            setOnClickListener { showTrash() }
++        })
++        layout.addView(Button(this).apply {
++            text = "Screenshot Guard বন্ধ করো"
++            setOnClickListener {
++                ScreenshotGuard.setEnabled(this@ScreenshotGuardActivity, false)
++                finish()
++            }
++        })
++        setContentView(ScrollView(this).apply { addView(layout) })
++    }
++
++    private fun showTrash() {
++        val layout = column()
++        layout.addView(TextView(this).apply {
++            text = "ট্র্যাশের স্ক্রিনশট"
++            textSize = 20f
++        })
++        val files = ScreenshotGuard.trashDir(this).listFiles()?.sortedByDescending { it.lastModified() }
++            ?: emptyList()
++        if (files.isEmpty()) {
++            layout.addView(TextView(this).apply { text = "ট্র্যাশ খালি" })
++        }
++        for (file in files) {
++            layout.addView(Button(this).apply {
++                text = "ফেরত আনো: ${file.name.substringAfter('_', file.name)}"
++                setOnClickListener {
++                    val ok = ScreenshotGuard.restoreFromTrash(this@ScreenshotGuardActivity, file)
++                    Toast.makeText(
++                        this@ScreenshotGuardActivity,
++                        if (ok) "ফেরত আনা হয়েছে" else "ফেরত আনা যায়নি",
++                        Toast.LENGTH_SHORT
++                    ).show()
++                    showTrash()
++                }
++            })
++            layout.addView(Button(this).apply {
++                text = "চিরতরে মুছো: ${file.name.substringAfter('_', file.name)}"
++                setOnClickListener {
++                    file.delete()
++                    showTrash()
++                }
++            })
++        }
++        layout.addView(Button(this).apply {
++            text = "বন্ধ করো"
++            setOnClickListener { finish() }
++        })
++        setContentView(ScrollView(this).apply { addView(layout) })
++    }
++}
+diff --git a/android/app/src/main/res/values/strings.xml b/android/app/src/main/res/values/strings.xml
+index 286ae61..edf5c17 100644
+--- a/android/app/src/main/res/values/strings.xml
++++ b/android/app/src/main/res/values/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Photo Frame</string>
+     <string name="wallpaper">Wallpaper</string>
+     <string name="map_shortcut_short_label">Map</string>
+diff --git a/pubspec.yaml b/pubspec.yaml
+index 8384c34..d2f9eb6 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -8,12 +8,12 @@ publish_to: none
+ # - edit GitHub changelog:     /CHANGELOG.md
+ # - edit Play Store changelog: /whatsnew/whatsnew-en-US
+ # - run `scripts/apply_version_bump.sh`
+-version: 1.15.14+188
++version: 13.0.0+130
+ 
+ environment:
+   # this project bundles Flutter SDK via `flutter_wrapper`
+   # cf https://github.com/passsy/flutter_wrapper
+-  flutter: 3.50.3
++  flutter: '>=3.50.2'
+   sdk: ">=3.14.2 <4.0.0"
+ 
+ platforms:
+@@ -24,10 +24,10 @@ workspace:
+   - plugins/aves_map
+   - plugins/aves_model
+   - plugins/aves_report
+-  - plugins/aves_report_crashlytics
++  - plugins/aves_report_console
+   - plugins/aves_screen_state
+   - plugins/aves_services
+-  - plugins/aves_services_google
++  - plugins/aves_services_none
+   - plugins/aves_ui
+   - plugins/aves_utils
+   - plugins/aves_video
+@@ -49,13 +49,13 @@ dependencies:
+   aves_report:
+     path: plugins/aves_report
+   aves_report_platform:
+-    path: plugins/aves_report_crashlytics
++    path: plugins/aves_report_console
+   aves_screen_state:
+     path: plugins/aves_screen_state
+   aves_services:
+     path: plugins/aves_services
+   aves_services_platform:
+-    path: plugins/aves_services_google
++    path: plugins/aves_services_none
+   aves_video:
+     path: plugins/aves_video
+   #  aves_video_exo:
+@@ -156,7 +156,6 @@ dependencies:
+   synchronized:
+   url_launcher:
+   # `vector_map_tiles` v10.0.0-beta API is unclear to provide sprites
+-  # TODO TLAD migrate to `flutter_mapigrade`
+   vector_map_tiles: ^9.0.0-beta
+   vector_math:
+   vector_tile_renderer:
