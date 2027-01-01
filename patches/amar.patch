@@ -1810,10 +1810,10 @@ index 0000000..ac586dc
 +}
 diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/AmarTools.kt b/android/app/src/main/kotlin/deckers/thibault/aves/AmarTools.kt
 new file mode 100644
-index 0000000..5c60c11
+index 0000000..51e6204
 --- /dev/null
 +++ b/android/app/src/main/kotlin/deckers/thibault/aves/AmarTools.kt
-@@ -0,0 +1,488 @@
+@@ -0,0 +1,538 @@
 +package deckers.thibault.aves
 +
 +import android.app.Activity
@@ -1945,6 +1945,32 @@ index 0000000..5c60c11
 +                    }.start()
 +                }
 +            }
++            "videoFrame" -> Thread {
++                // JPEG frame at a time, for the trim preview/filmstrip
++                try {
++                    val uri = Uri.parse(call.argument<String>("uri") ?: "")
++                    val timeMs = (call.argument<Number>("timeMs") ?: 0).toLong()
++                    val retriever = MediaMetadataRetriever()
++                    retriever.setDataSource(activity, uri)
++                    val bitmap = retriever.getFrameAtTime(
++                        timeMs * 1000,
++                        MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
++                    )
++                    retriever.release()
++                    val bytes = bitmap?.let {
++                        val scaled = if (it.width > 640) {
++                            Bitmap.createScaledBitmap(it, 640, it.height * 640 / it.width, true)
++                        } else it
++                        ByteArrayOutputStream().use { out ->
++                            scaled.compress(Bitmap.CompressFormat.JPEG, 75, out)
++                            out.toByteArray()
++                        }
++                    }
++                    activity.runOnUiThread { result.success(bytes) }
++                } catch (e: Exception) {
++                    activity.runOnUiThread { result.success(null) }
++                }
++            }.start()
 +            "makePdf" -> {
 +                val paths = call.argument<List<String>>("paths") ?: emptyList()
 +                Thread {
@@ -2234,45 +2260,69 @@ index 0000000..5c60c11
 +        val document = PdfDocument()
 +        val pageWidth = 595
 +        val pageHeight = 842
-+        paths.forEachIndexed { index, path ->
-+            val bitmap = BitmapFactory.decodeFile(path) ?: return@forEachIndexed
-+            val page = document.startPage(
-+                PdfDocument.PageInfo.Builder(pageWidth, pageHeight, index + 1).create()
-+            )
-+            val scale = minOf(pageWidth.toFloat() / bitmap.width, pageHeight.toFloat() / bitmap.height)
-+            val w = bitmap.width * scale
-+            val h = bitmap.height * scale
-+            val left = (pageWidth - w) / 2
-+            val top = (pageHeight - h) / 2
-+            page.canvas.drawBitmap(bitmap, null, RectF(left, top, left + w, top + h), Paint(Paint.FILTER_BITMAP_FLAG))
-+            document.finishPage(page)
-+            bitmap.recycle()
-+        }
-+        val name = "amar_${System.currentTimeMillis()}.pdf"
-+        val result: String
-+        if (Build.VERSION.SDK_INT >= 29) {
-+            val values = ContentValues().apply {
-+                put(MediaStore.Downloads.DISPLAY_NAME, name)
-+                put(MediaStore.Downloads.MIME_TYPE, "application/pdf")
-+                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOCUMENTS + "/Amar Gallery")
-+                put(MediaStore.Downloads.IS_PENDING, 1)
++        var pages = 0
++        try {
++            for (path in paths) {
++                // decode downsampled: full-size photos ran out of memory,
++                // which made PDF creation fail on large images
++                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
++                BitmapFactory.decodeFile(path, bounds)
++                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) continue
++                var sample = 1
++                while (bounds.outWidth / (sample * 2) >= 1240 || bounds.outHeight / (sample * 2) >= 1754) {
++                    sample *= 2
++                }
++                val bitmap = BitmapFactory.decodeFile(
++                    path,
++                    BitmapFactory.Options().apply { inSampleSize = sample },
++                ) ?: continue
++                pages++
++                val page = document.startPage(
++                    PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pages).create()
++                )
++                val scale = minOf(pageWidth.toFloat() / bitmap.width, pageHeight.toFloat() / bitmap.height)
++                val w = bitmap.width * scale
++                val h = bitmap.height * scale
++                val left = (pageWidth - w) / 2
++                val top = (pageHeight - h) / 2
++                page.canvas.drawColor(android.graphics.Color.WHITE)
++                page.canvas.drawBitmap(bitmap, null, RectF(left, top, left + w, top + h), Paint(Paint.FILTER_BITMAP_FLAG))
++                document.finishPage(page)
++                bitmap.recycle()
 +            }
-+            val uri = activity.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-+                ?: throw IllegalStateException("insert failed")
-+            activity.contentResolver.openOutputStream(uri)?.use { document.writeTo(it) }
-+                ?: throw IllegalStateException("open failed")
-+            values.clear()
-+            values.put(MediaStore.Downloads.IS_PENDING, 0)
-+            activity.contentResolver.update(uri, values, null, null)
-+            result = uri.toString()
-+        } else {
++            check(pages > 0) { "no readable images" }
++            val name = "amar_${System.currentTimeMillis()}.pdf"
++            if (Build.VERSION.SDK_INT >= 29) {
++                // the Downloads collection only accepts paths under
++                // Download/ — the old Documents/ path was rejected,
++                // which is why PDF creation always failed
++                val values = ContentValues().apply {
++                    put(MediaStore.Downloads.DISPLAY_NAME, name)
++                    put(MediaStore.Downloads.MIME_TYPE, "application/pdf")
++                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Amar Gallery")
++                    put(MediaStore.Downloads.IS_PENDING, 1)
++                }
++                val uri = activity.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
++                    ?: throw IllegalStateException("insert failed")
++                try {
++                    activity.contentResolver.openOutputStream(uri)?.use { document.writeTo(it) }
++                        ?: throw IllegalStateException("open failed")
++                } catch (e: Exception) {
++                    activity.contentResolver.delete(uri, null, null)
++                    throw e
++                }
++                values.clear()
++                values.put(MediaStore.Downloads.IS_PENDING, 0)
++                activity.contentResolver.update(uri, values, null, null)
++                return uri.toString()
++            }
 +            val dir = File(activity.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS), "Amar Gallery").apply { mkdirs() }
 +            val file = File(dir, name)
 +            file.outputStream().use { document.writeTo(it) }
-+            result = file.absolutePath
++            return file.absolutePath
++        } finally {
++            document.close()
 +        }
-+        document.close()
-+        return result
 +    }
 +
 +    private fun saveToPictures(activity: Activity, file: File): String {
@@ -10379,7 +10429,7 @@ index 0000000..6c754d6
 +  }
 +}
 diff --git a/lib/widgets/navigation/drawer/app_drawer.dart b/lib/widgets/navigation/drawer/app_drawer.dart
-index 6108d9e..b6c296c 100644
+index 6108d9e..6b2bb8f 100644
 --- a/lib/widgets/navigation/drawer/app_drawer.dart
 +++ b/lib/widgets/navigation/drawer/app_drawer.dart
 @@ -11,12 +11,10 @@ import 'package:aves/model/source/tag.dart';
@@ -10403,6 +10453,15 @@ index 6108d9e..b6c296c 100644
  import 'package:aves_model/aves_model.dart';
  import 'package:aves_utils/aves_utils.dart';
  import 'package:collection/collection.dart';
+@@ -120,7 +119,7 @@ class _AppDrawerState extends State<AppDrawer> with WidgetsBindingObserver {
+       _buildHeader(context),
+       _buildHomeLink(),
+       ..._buildTypeLinks(),
+-      _buildAlbumLinks(context),
++      _buildToolLinks(context),
+       ..._buildPageLinks(context),
+       if (settings.enableBin) ...[
+         const Divider(),
 @@ -164,7 +163,6 @@ class _AppDrawerState extends State<AppDrawer> with WidgetsBindingObserver {
  
    Widget _buildHeader(BuildContext context) {
@@ -10473,6 +10532,55 @@ index 6108d9e..b6c296c 100644
                  ],
                ),
                FutureBuilder<List<Object>>(
+@@ -333,29 +327,25 @@ class _AppDrawerState extends State<AppDrawer> with WidgetsBindingObserver {
+     ];
+   }
+ 
+-  Widget _buildAlbumLinks(BuildContext context) {
+-    final source = context.read<CollectionSource>();
+-    final currentFilters = currentCollection?.filters;
+-    return StreamBuilder<AlbumsChangedEvent>(
+-      stream: source.eventBus.on<AlbumsChangedEvent>(),
+-      builder: (context, _) {
+-        final albums = AppDrawer.effectiveAlbumBookmarks(context);
+-        if (albums.isEmpty) return const SizedBox();
+-        return Column(
+-          children: [
+-            const Divider(),
+-            ...albums.map(
+-              (filter) => AlbumNavTile(
+-                filter: filter,
+-                isSelected: () {
+-                  if (currentFilters == null || currentFilters.length != 1) return false;
+-                  return currentFilters.firstOrNull == filter;
+-                },
+-              ),
+-            ),
+-          ],
+-        );
+-      },
++  // Amar Gallery: owner wants the Tools options here instead of the
++  // Camera/Download/Screenshots album shortcuts
++  Widget _buildToolLinks(BuildContext context) {
++    return Column(
++      children: [
++        const Divider(),
++        for (final (icon, title, _, page) in AmarToolsPage.items)
++          ListTile(
++            leading: Icon(icon),
++            title: Text(title),
++            onTap: () async {
++              Navigator.maybeOf(context)?.pop();
++              await Future.pause(ADurations.drawerTransitionLoose);
++              await Navigator.maybeOf(context)?.push(
++                MaterialPageRoute(builder: (_) => page),
++              );
++            },
++          ),
++      ],
+     );
+   }
+ 
 diff --git a/lib/widgets/settings/display/display.dart b/lib/widgets/settings/display/display.dart
 index 7d441ec..f1d5157 100644
 --- a/lib/widgets/settings/display/display.dart
@@ -11191,10 +11299,10 @@ index 0000000..9efff2f
 +}
 diff --git a/lib/widgets/tools/amar_tools.dart b/lib/widgets/tools/amar_tools.dart
 new file mode 100644
-index 0000000..ed18b79
+index 0000000..691caca
 --- /dev/null
 +++ b/lib/widgets/tools/amar_tools.dart
-@@ -0,0 +1,837 @@
+@@ -0,0 +1,1101 @@
 +import 'dart:async';
 +import 'dart:io';
 +import 'dart:math' as math;
@@ -11242,16 +11350,18 @@ index 0000000..ed18b79
 +  static const routeName = '/amar-tools';
 +  const AmarToolsPage({super.key});
 +
-+  @override
-+  Widget build(BuildContext context) {
-+    const items = <(IconData, String, String, Widget)>[
++  // shared with the drawer, which lists the tools directly
++  static const items = <(IconData, String, String, Widget)>[
 +      (Icons.lock, 'প্রাইভেট ভল্ট', 'PIN আর ফিঙ্গারপ্রিন্টে গোপন ছবি', const _VaultPage()),
 +      (Icons.content_copy, 'ডুপ্লিকেট ছবি', 'একই ছবি বারবার থাকলে খুঁজে বের করো', const _DuplicatesPage()),
 +      (Icons.grid_view, 'কোলাজ', 'অনেক ছবি একসাথে সাজাও', const _CollagePage()),
 +      (Icons.content_cut, 'ভিডিও কাটো', 'ভিডিওর দরকারি অংশটুকু রাখো', const _TrimPage()),
 +      (Icons.text_fields, 'ছবি থেকে লেখা', 'ছবির লেখা তুলে কপি করো', const _OcrPage()),
 +      (Icons.picture_as_pdf, 'ছবি থেকে PDF', 'ছবি দিয়ে PDF ফাইল বানাও', const _PdfPage()),
-+    ];
++  ];
++
++  @override
++  Widget build(BuildContext context) {
 +    return Scaffold(
 +      appBar: AppBar(title: const Text('টুলস')),
 +      body: ListView(
@@ -11658,6 +11768,8 @@ index 0000000..ed18b79
 +
 +// --------------------------------------------------------------- collage
 +
++// professional collage: 12 layout boxes, each photo can be zoomed and
++// moved inside its box, boxes can be swapped by tapping two of them
 +class _CollagePage extends StatefulWidget {
 +  const _CollagePage();
 +  @override
@@ -11666,51 +11778,107 @@ index 0000000..ed18b79
 +
 +class _CollagePageState extends State<_CollagePage> {
 +  List<String> _paths = [];
-+  int _columns = 2;
++  int _layout = 0;
++  int? _selectedCell;
 +  bool _saving = false;
++  // per-photo zoom (1 = cover) and pan as a fraction of the cell
++  final Map<int, double> _zoom = {};
++  final Map<int, Offset> _pan = {};
++
++  // layouts as cell rectangles in a unit square (x, y, w, h)
++  static const _layouts = <List<(double, double, double, double)>>[
++    [(0, 0, .5, 1), (.5, 0, .5, 1)],
++    [(0, 0, 1, .5), (0, .5, 1, .5)],
++    [(0, 0, .5, .5), (.5, 0, .5, .5), (0, .5, .5, .5), (.5, .5, .5, .5)],
++    [(0, 0, .66, 1), (.66, 0, .34, .5), (.66, .5, .34, .5)],
++    [(0, 0, .34, .5), (0, .5, .34, .5), (.34, 0, .66, 1)],
++    [(0, 0, 1, .66), (0, .66, .5, .34), (.5, .66, .5, .34)],
++    [(0, 0, .5, .34), (.5, 0, .5, .34), (0, .34, 1, .66)],
++    [(0, 0, .33, 1), (.33, 0, .34, 1), (.67, 0, .33, 1)],
++    [(0, 0, 1, .33), (0, .33, 1, .34), (0, .67, 1, .33)],
++    [(0, 0, .5, 1), (.5, 0, .5, .33), (.5, .33, .5, .34), (.5, .67, .5, .33)],
++    [(0, 0, .33, .5), (.33, 0, .34, .5), (.67, 0, .33, .5), (0, .5, .5, .5), (.5, .5, .5, .5)],
++    [(0, 0, .5, .5), (.5, 0, .5, .5), (0, .5, .33, .5), (.33, .5, .34, .5), (.67, .5, .33, .5)],
++  ];
++
++  List<(double, double, double, double)> get _cells => _layouts[_layout];
 +
 +  Future<void> _pick() async {
 +    final paths = await _pickImages();
-+    if (paths.isNotEmpty && mounted) setState(() => _paths = paths);
++    if (paths.isNotEmpty && mounted) {
++      setState(() {
++        _paths = paths;
++        _zoom.clear();
++        _pan.clear();
++        _selectedCell = null;
++        // pick the first layout that fits the photo count
++        final i = _layouts.indexWhere((l) => l.length >= paths.length);
++        if (i >= 0) _layout = i;
++      });
++    }
++  }
++
++  String? _pathForCell(int cell) => cell < _paths.length ? _paths[cell] : null;
++
++  void _tapCell(int cell) {
++    final selected = _selectedCell;
++    if (selected != null && selected != cell && _pathForCell(selected) != null && _pathForCell(cell) != null) {
++      // second tap on another photo swaps the two boxes
++      setState(() {
++        final tmp = _paths[selected];
++        _paths[selected] = _paths[cell];
++        _paths[cell] = tmp;
++        _selectedCell = null;
++      });
++    } else {
++      setState(() => _selectedCell = selected == cell ? null : cell);
++    }
 +  }
 +
 +  Future<void> _save() async {
 +    if (_paths.isEmpty || _saving) return;
 +    setState(() => _saving = true);
 +    try {
-+      const cell = 800;
-+      const gap = 12;
-+      final rows = (_paths.length / _columns).ceil();
-+      final width = _columns * cell + (_columns + 1) * gap;
-+      final height = rows * cell + (rows + 1) * gap;
++      const size = 1600;
++      const gap = 10.0;
 +      final recorder = ui.PictureRecorder();
 +      final canvas = Canvas(recorder);
 +      canvas.drawRect(
-+        Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
++        const Rect.fromLTWH(0, 0, size * 1.0, size * 1.0),
 +        Paint()..color = Colors.white,
 +      );
-+      for (var i = 0; i < _paths.length; i++) {
-+        final bytes = await File(_paths[i]).readAsBytes();
-+        final codec = await ui.instantiateImageCodec(bytes, targetWidth: cell, targetHeight: cell);
++      for (var i = 0; i < _cells.length; i++) {
++        final path = _pathForCell(i);
++        if (path == null) continue;
++        final (x, y, w, h) = _cells[i];
++        final dst = Rect.fromLTWH(
++          x * size + gap / 2,
++          y * size + gap / 2,
++          w * size - gap,
++          h * size - gap,
++        );
++        final bytes = await File(path).readAsBytes();
++        final codec = await ui.instantiateImageCodec(bytes, targetWidth: 1200);
 +        final frame = await codec.getNextFrame();
 +        final image = frame.image;
-+        final col = i % _columns;
-+        final row = i ~/ _columns;
-+        final dst = Rect.fromLTWH(
-+          (gap + col * (cell + gap)).toDouble(),
-+          (gap + row * (cell + gap)).toDouble(),
-+          cell.toDouble(),
-+          cell.toDouble(),
-+        );
-+        final scale = math.max(cell / image.width, cell / image.height);
-+        final srcW = cell / scale;
-+        final srcH = cell / scale;
-+        final src = Rect.fromLTWH((image.width - srcW) / 2, (image.height - srcH) / 2, srcW, srcH);
++        final zoom = _zoom[i] ?? 1;
++        final pan = _pan[i] ?? Offset.zero;
++        final scale = math.max(dst.width / image.width, dst.height / image.height) * zoom;
++        final srcW = dst.width / scale;
++        final srcH = dst.height / scale;
++        var srcLeft = (image.width - srcW) / 2 - pan.dx * dst.width / scale;
++        var srcTop = (image.height - srcH) / 2 - pan.dy * dst.height / scale;
++        srcLeft = srcLeft.clamp(0, math.max(0, image.width - srcW));
++        srcTop = srcTop.clamp(0, math.max(0, image.height - srcH));
++        final src = Rect.fromLTWH(srcLeft, srcTop, srcW, srcH);
++        canvas.save();
++        canvas.clipRect(dst);
 +        canvas.drawImageRect(image, src, dst, Paint()..filterQuality = FilterQuality.high);
++        canvas.restore();
 +        image.dispose();
 +      }
 +      final picture = recorder.endRecording();
-+      final rendered = await picture.toImage(width, height);
++      final rendered = await picture.toImage(size, size);
 +      final byteData = await rendered.toByteData(format: ui.ImageByteFormat.png);
 +      rendered.dispose();
 +      if (byteData == null) throw StateError('render failed');
@@ -11724,6 +11892,56 @@ index 0000000..ed18b79
 +    } finally {
 +      if (mounted) setState(() => _saving = false);
 +    }
++  }
++
++  Widget _cellWidget(int i, double boardSize) {
++    final (x, y, w, h) = _cells[i];
++    final path = _pathForCell(i);
++    final cellW = w * boardSize - 6;
++    final cellH = h * boardSize - 6;
++    final zoom = _zoom[i] ?? 1;
++    final pan = _pan[i] ?? Offset.zero;
++    return Positioned(
++      left: x * boardSize + 3,
++      top: y * boardSize + 3,
++      width: cellW,
++      height: cellH,
++      child: GestureDetector(
++        onTap: () => _tapCell(i),
++        onScaleUpdate: path == null
++            ? null
++            : (details) {
++                setState(() {
++                  _selectedCell = i;
++                  if (details.scale != 1) {
++                    _zoom[i] = (zoom * details.scale).clamp(1, 4);
++                  }
++                  _pan[i] = Offset(
++                    (pan.dx + details.focalPointDelta.dx / cellW).clamp(-.5, .5),
++                    (pan.dy + details.focalPointDelta.dy / cellH).clamp(-.5, .5),
++                  );
++                });
++              },
++        child: Container(
++          decoration: BoxDecoration(
++            color: Theme.of(context).colorScheme.surfaceContainerHighest,
++            border: _selectedCell == i
++                ? Border.all(color: Theme.of(context).colorScheme.primary, width: 3)
++                : null,
++          ),
++          clipBehavior: Clip.antiAlias,
++          child: path == null
++              ? const Center(child: Icon(Icons.add_photo_alternate_outlined))
++              : Transform.translate(
++                  offset: Offset(pan.dx * cellW, pan.dy * cellH),
++                  child: Transform.scale(
++                    scale: zoom,
++                    child: Image.file(File(path), fit: BoxFit.cover, width: cellW, height: cellH),
++                  ),
++                ),
++        ),
++      ),
++    );
 +  }
 +
 +  @override
@@ -11740,37 +11958,70 @@ index 0000000..ed18b79
 +              icon: const Icon(Icons.photo_library_outlined),
 +              label: Text(_paths.isEmpty ? 'ছবি বেছে নাও' : '${_bn(_paths.length)}টা ছবি বেছে নেওয়া হয়েছে'),
 +            ),
-+            const SizedBox(height: 16),
-+            Row(
-+              children: [
-+                const Text('এক সারিতে ছবি:'),
-+                const SizedBox(width: 12),
-+                for (final n in [2, 3, 4])
-+                  Padding(
-+                    padding: const EdgeInsets.only(right: 8),
-+                    child: ChoiceChip(
-+                      label: Text(_bn(n)),
-+                      selected: _columns == n,
-+                      onSelected: (_) => setState(() => _columns = n),
++            const SizedBox(height: 12),
++            const Text('ডিজাইন বেছে নাও:'),
++            const SizedBox(height: 8),
++            SizedBox(
++              height: 64,
++              child: ListView.separated(
++                scrollDirection: Axis.horizontal,
++                itemCount: _layouts.length,
++                separatorBuilder: (_, _) => const SizedBox(width: 8),
++                itemBuilder: (context, i) {
++                  final cells = _layouts[i];
++                  final selected = i == _layout;
++                  return GestureDetector(
++                    onTap: () => setState(() => _layout = i),
++                    child: Container(
++                      width: 64,
++                      height: 64,
++                      decoration: BoxDecoration(
++                        border: Border.all(
++                          color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outline,
++                          width: selected ? 3 : 1,
++                        ),
++                        borderRadius: BorderRadius.circular(8),
++                      ),
++                      child: Stack(
++                        children: [
++                          for (final (x, y, w, h) in cells)
++                            Positioned(
++                              left: x * 62 + 1,
++                              top: y * 62 + 1,
++                              width: w * 62 - 2,
++                              height: h * 62 - 2,
++                              child: Container(
++                                color: Theme.of(context).colorScheme.primary.withValues(alpha: .35),
++                              ),
++                            ),
++                        ],
++                      ),
 +                    ),
-+                  ),
-+              ],
++                  );
++                },
++              ),
 +            ),
-+            const SizedBox(height: 16),
-+            if (_paths.isNotEmpty)
-+              Expanded(
-+                child: GridView.builder(
-+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-+                    crossAxisCount: _columns,
-+                    mainAxisSpacing: 6,
-+                    crossAxisSpacing: 6,
++            const SizedBox(height: 12),
++            const Text('ছবি টেনে সরাও, দুই আঙুলে বড়-ছোট করো। দুটো ছবিতে পরপর ট্যাপ করলে জায়গা বদলাবে।'),
++            const SizedBox(height: 12),
++            Expanded(
++              child: Center(
++                child: AspectRatio(
++                  aspectRatio: 1,
++                  child: LayoutBuilder(
++                    builder: (context, constraints) {
++                      final board = constraints.maxWidth;
++                      return Stack(
++                        children: [
++                          for (var i = 0; i < _cells.length; i++) _cellWidget(i, board),
++                        ],
++                      );
++                    },
 +                  ),
-+                  itemCount: _paths.length,
-+                  itemBuilder: (context, i) => Image.file(File(_paths[i]), fit: BoxFit.cover),
 +                ),
-+              )
-+            else
-+              const Expanded(child: Center(child: Text('ছবি বেছে নিলে এখানে দেখা যাবে'))),
++              ),
++            ),
++            const SizedBox(height: 12),
 +            FilledButton.icon(
 +              onPressed: _paths.isEmpty || _saving ? null : _save,
 +              icon: const Icon(Icons.save_outlined),
@@ -11785,6 +12036,8 @@ index 0000000..ed18b79
 +
 +// ------------------------------------------------------------------ trim
 +
++// professional trim: watch the video frame by frame while choosing
++// the start/end, with a filmstrip and play preview of the kept part
 +class _TrimPage extends StatefulWidget {
 +  const _TrimPage();
 +  @override
@@ -11797,28 +12050,85 @@ index 0000000..ed18b79
 +  double _durationSec = 0;
 +  double _startSec = 0;
 +  double _endSec = 0;
++  double _playheadSec = 0;
 +  bool _working = false;
++  bool _playing = false;
++  Timer? _playTimer;
++  final Map<int, Future<Uint8List?>> _frames = {};
++
++  @override
++  void dispose() {
++    _playTimer?.cancel();
++    super.dispose();
++  }
 +
 +  String _timeText(double sec) {
 +    final s = sec.round();
 +    return '${_bn(s ~/ 60)}:${_bn((s % 60).toString().padLeft(2, '0'))}';
 +  }
 +
++  Future<Uint8List?> _frame(double sec) {
++    final uri = _uri;
++    if (uri == null) return Future.value(null);
++    // cache per half-second so scrubbing stays smooth
++    final key = (sec * 2).round();
++    return _frames.putIfAbsent(
++      key,
++      () => _channel.invokeMethod<Uint8List>('videoFrame', {
++        'uri': uri,
++        'timeMs': (sec * 1000).round(),
++      }),
++    );
++  }
++
 +  Future<void> _pick() async {
 +    final result = await _channel.invokeMapMethod<String, dynamic>('pickVideo');
 +    if (result == null || !mounted) return;
 +    final durationMs = (result['durationMs'] as num?)?.toDouble() ?? 0;
++    _stopPlaying();
 +    setState(() {
 +      _uri = result['uri'] as String?;
 +      _name = result['name'] as String? ?? 'ভিডিও';
 +      _durationSec = durationMs / 1000;
 +      _startSec = 0;
 +      _endSec = _durationSec;
++      _playheadSec = 0;
++      _frames.clear();
++    });
++  }
++
++  void _stopPlaying() {
++    _playTimer?.cancel();
++    _playTimer = null;
++    if (_playing && mounted) setState(() => _playing = false);
++  }
++
++  void _togglePlay() {
++    if (_playing) {
++      _stopPlaying();
++      return;
++    }
++    setState(() {
++      _playing = true;
++      if (_playheadSec < _startSec || _playheadSec >= _endSec) {
++        _playheadSec = _startSec;
++      }
++    });
++    _playTimer = Timer.periodic(const Duration(milliseconds: 250), (_) {
++      if (!mounted) return;
++      setState(() {
++        _playheadSec += .25;
++        if (_playheadSec >= _endSec) {
++          _playheadSec = _endSec;
++          _stopPlaying();
++        }
++      });
 +    });
 +  }
 +
 +  Future<void> _trim() async {
 +    if (_uri == null || _working) return;
++    _stopPlaying();
 +    setState(() => _working = true);
 +    try {
 +      await _channel.invokeMethod<String>('trimVideo', {
@@ -11832,6 +12142,30 @@ index 0000000..ed18b79
 +    } finally {
 +      if (mounted) setState(() => _working = false);
 +    }
++  }
++
++  Widget _frameImage(double sec, {double? width, double? height}) {
++    return FutureBuilder<Uint8List?>(
++      future: _frame(sec),
++      builder: (context, snapshot) {
++        final bytes = snapshot.data;
++        if (bytes == null) {
++          return Container(
++            width: width,
++            height: height,
++            color: Colors.black,
++            child: const Center(child: Icon(Icons.movie_outlined, color: Colors.white54)),
++          );
++        }
++        return Image.memory(
++          bytes,
++          width: width,
++          height: height,
++          fit: BoxFit.contain,
++          gaplessPlayback: true,
++        );
++      },
++    );
 +  }
 +
 +  @override
@@ -11849,27 +12183,65 @@ index 0000000..ed18b79
 +              label: Text(_uri == null ? 'ভিডিও বেছে নাও' : _name),
 +            ),
 +            if (_uri != null && _durationSec > 0) ...[
-+              const SizedBox(height: 24),
-+              Text('শুরু: ${_timeText(_startSec)}'),
-+              Slider(
-+                value: _startSec,
-+                max: _durationSec,
-+                onChanged: (v) => setState(() {
-+                  _startSec = v;
-+                  if (_endSec < v) _endSec = v;
-+                }),
-+              ),
-+              Text('শেষ: ${_timeText(_endSec)}'),
-+              Slider(
-+                value: _endSec,
-+                max: _durationSec,
-+                onChanged: (v) => setState(() {
-+                  _endSec = v;
-+                  if (_startSec > v) _startSec = v;
-+                }),
-+              ),
-+              Text('থাকবে: ${_timeText(_endSec - _startSec)}'),
 +              const SizedBox(height: 16),
++              // preview: shows the frame at the playhead while cutting
++              AspectRatio(
++                aspectRatio: 16 / 9,
++                child: Container(
++                  color: Colors.black,
++                  child: _frameImage(_playheadSec),
++                ),
++              ),
++              const SizedBox(height: 8),
++              Row(
++                children: [
++                  IconButton.filled(
++                    onPressed: _togglePlay,
++                    icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
++                  ),
++                  const SizedBox(width: 8),
++                  Text('${_timeText(_playheadSec)} / ${_timeText(_durationSec)}'),
++                  const Spacer(),
++                  Text('থাকবে: ${_timeText(_endSec - _startSec)}'),
++                ],
++              ),
++              // filmstrip: tap a frame to jump there
++              SizedBox(
++                height: 52,
++                child: Row(
++                  children: [
++                    for (var i = 0; i < 8; i++)
++                      Expanded(
++                        child: GestureDetector(
++                          onTap: () {
++                            _stopPlaying();
++                            setState(() => _playheadSec = _durationSec * i / 7);
++                          },
++                          child: Padding(
++                            padding: const EdgeInsets.symmetric(horizontal: 1),
++                            child: _frameImage(_durationSec * i / 7, height: 52),
++                          ),
++                        ),
++                      ),
++                  ],
++                ),
++              ),
++              const SizedBox(height: 8),
++              Text('শুরু: ${_timeText(_startSec)}   শেষ: ${_timeText(_endSec)}'),
++              RangeSlider(
++                values: RangeValues(_startSec, _endSec),
++                max: _durationSec,
++                onChanged: (values) {
++                  _stopPlaying();
++                  setState(() {
++                    // move the playhead with whichever handle moved,
++                    // so the preview shows that exact frame
++                    _playheadSec = values.start != _startSec ? values.start : values.end;
++                    _startSec = values.start;
++                    _endSec = values.end;
++                  });
++                },
++              ),
 +              FilledButton.icon(
 +                onPressed: _working || _endSec <= _startSec ? null : _trim,
 +                icon: const Icon(Icons.content_cut),
@@ -11982,7 +12354,7 @@ index 0000000..ed18b79
 +    setState(() => _working = true);
 +    try {
 +      await _channel.invokeMethod<String>('makePdf', {'paths': _paths});
-+      if (mounted) _snack(context, 'PDF সেভ হয়েছে, Documents/Amar Gallery-তে দেখো');
++      if (mounted) _snack(context, 'PDF সেভ হয়েছে, Download/Amar Gallery-তে দেখো');
 +    } on PlatformException {
 +      if (mounted) _snack(context, 'PDF বানানো যায়নি, আবার চেষ্টা করো');
 +    } finally {
