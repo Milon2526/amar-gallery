@@ -6708,7 +6708,7 @@ index 170b622..e650c82 100644
                      ],
                    ),
 diff --git a/lib/widgets/about/app_ref.dart b/lib/widgets/about/app_ref.dart
-index 97f921f..20845f4 100644
+index 97f921f..f6dc55e 100644
 --- a/lib/widgets/about/app_ref.dart
 +++ b/lib/widgets/about/app_ref.dart
 @@ -1,10 +1,12 @@
@@ -6724,7 +6724,7 @@ index 97f921f..20845f4 100644
  import 'package:material_ui/material_ui.dart';
  
  class AppReference extends StatelessWidget {
-@@ -20,6 +22,38 @@ class AppReference extends StatelessWidget {
+@@ -20,6 +22,39 @@ class AppReference extends StatelessWidget {
          children: [
            _buildAvesLine(context),
            const SizedBox(height: 16),
@@ -6741,6 +6741,7 @@ index 97f921f..20845f4 100644
 +                  children: [
 +                    const Text('Md. Milon Mia'),
 +                    const Text('তাবুক, সৌদি আরবের বাংলাদেশি প্রবাসী'),
++                    const Text('নিয়ামত উল্লাপাড়া, শাহবাজপুর ইউনিয়ন, সরাইল থানা'),
 +                    const Text(ownerEmail),
 +                    Text(ownerPhone),
 +                  ],
@@ -6763,7 +6764,7 @@ index 97f921f..20845f4 100644
            Wrap(
              alignment: .center,
              spacing: 16,
-@@ -31,6 +65,73 @@ class AppReference extends StatelessWidget {
+@@ -31,6 +66,73 @@ class AppReference extends StatelessWidget {
      );
    }
  
@@ -6837,7 +6838,7 @@ index 97f921f..20845f4 100644
    Widget _buildAvesLine(BuildContext context) {
      final textScaler = MediaQuery.textScalerOf(context);
      final appName = context.l10n.appName;
-@@ -47,9 +148,13 @@ class AppReference extends StatelessWidget {
+@@ -47,9 +149,13 @@ class AppReference extends StatelessWidget {
          AvesLogo(
            size: textScaler.scale(fontSize) * 1.3,
          ),
@@ -6854,7 +6855,7 @@ index 97f921f..20845f4 100644
          ),
          Text(
            device.packageVersion,
-@@ -68,7 +173,7 @@ class AppReference extends StatelessWidget {
+@@ -68,7 +174,7 @@ class AppReference extends StatelessWidget {
            size: 24,
          ),
          text: 'GitHub',
