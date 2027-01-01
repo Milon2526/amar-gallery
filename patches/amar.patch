@@ -111,7 +111,7 @@ index 49f4685..0319455 100644
      <!-- Required to query activities that can process text, see:
           https://developer.android.com/training/package-visibility and
 diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt b/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt
-index de6d970..83496ca 100644
+index de6d970..e85e13f 100644
 --- a/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt
 +++ b/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt
 @@ -109,6 +109,16 @@ open class MainActivity : FlutterFragmentActivity() {
@@ -131,7 +131,7 @@ index de6d970..83496ca 100644
  
          ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { view, windowInsets ->
              val insets = ViewCompat.onApplyWindowInsets(view, windowInsets)
-@@ -178,6 +188,64 @@ open class MainActivity : FlutterFragmentActivity() {
+@@ -178,6 +188,78 @@ open class MainActivity : FlutterFragmentActivity() {
          MethodChannel(messenger, WallpaperHandler.CHANNEL).setMethodCallHandler(WallpaperHandler(this))
          // - need Activity
          MethodChannel(messenger, AppProfileHandler.CHANNEL).setMethodCallHandler(AppProfileHandler(this))
@@ -145,6 +145,20 @@ index de6d970..83496ca 100644
 +                        try { requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 4712) } catch (_: Exception) {}
 +                    }
 +                    result.success(ScreenshotGuard.status(this))
++                }
++                "getTimeOptions" -> result.success(mapOf(
++                    "visible" to ScreenshotGuard.visibleOptions(this).toList(),
++                    "customMinutes" to ScreenshotGuard.customMinutes(this),
++                ))
++                "setVisibleOptions" -> {
++                    val visible = call.argument<List<Number>>("visible")?.map { it.toLong() } ?: emptyList()
++                    ScreenshotGuard.setVisibleOptions(this, visible)
++                    result.success(null)
++                }
++                "setCustomMinutes" -> {
++                    val minutes = call.argument<Number>("minutes")?.toLong() ?: 0L
++                    ScreenshotGuard.setCustomMinutes(this, minutes)
++                    result.success(null)
 +                }
 +                "openTrash" -> {
 +                    startActivity(Intent(this, ScreenshotGuardActivity::class.java).apply {
@@ -198,10 +212,10 @@ index de6d970..83496ca 100644
          // result streaming: dart -> platform ->->-> dart
 diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/ScreenshotGuard.kt b/android/app/src/main/kotlin/deckers/thibault/aves/ScreenshotGuard.kt
 new file mode 100644
-index 0000000..e74603b
+index 0000000..98ddd08
 --- /dev/null
 +++ b/android/app/src/main/kotlin/deckers/thibault/aves/ScreenshotGuard.kt
-@@ -0,0 +1,406 @@
+@@ -0,0 +1,456 @@
 +package deckers.thibault.aves
 +
 +// Screenshot Guard (ScreenSweep-style), added for Amar Gallery.
@@ -242,6 +256,8 @@ index 0000000..e74603b
 +object ScreenshotGuard {
 +    const val PREFS = "screenshot_guard"
 +    const val KEY_ENABLED = "enabled"
++    const val KEY_VISIBLE_OPTIONS = "visible_options"
++    const val KEY_CUSTOM_MINUTES = "custom_minutes"
 +    const val EXTRA_URI = "uri"
 +    const val EXTRA_MODE = "mode"
 +
@@ -259,6 +275,54 @@ index 0000000..e74603b
 +        "৩০ দিন পর মুছবে" to 43200L,
 +        "মুছবে না, রেখে দাও" to -1L,
 +    )
++
++    // Default popup options (owner's marked choices, 13.5.0):
++    // 1 hour, 5 hours, 24 hours, 3 days, 7 days, 30 days, keep forever.
++    val DEFAULT_VISIBLE = setOf(60L, 300L, 1440L, 4320L, 10080L, 43200L, -1L)
++
++    fun visibleOptions(context: Context): Set<Long> {
++        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
++        val saved = prefs.getStringSet(KEY_VISIBLE_OPTIONS, null) ?: return DEFAULT_VISIBLE
++        val parsed = saved.mapNotNull { it.toLongOrNull() }.toSet()
++        return if (parsed.isEmpty()) DEFAULT_VISIBLE else parsed
++    }
++
++    fun setVisibleOptions(context: Context, minutes: Collection<Long>) {
++        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
++            .putStringSet(KEY_VISIBLE_OPTIONS, minutes.map { it.toString() }.toSet()).apply()
++    }
++
++    fun customMinutes(context: Context): Long =
++        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_CUSTOM_MINUTES, 0L)
++
++    fun setCustomMinutes(context: Context, minutes: Long) {
++        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
++            .putLong(KEY_CUSTOM_MINUTES, if (minutes > 0) minutes else 0L).apply()
++    }
++
++    fun bengaliDigits(n: Long): String {
++        val digits = "০১২৩৪৫৬৭৮৯"
++        return n.toString().map { if (it.isDigit()) digits[it - '0'] else it }.joinToString("")
++    }
++
++    fun customLabel(minutes: Long): String = when {
++        minutes % 1440L == 0L -> "${bengaliDigits(minutes / 1440L)} দিন পর মুছবে (নিজের সময়)"
++        minutes % 60L == 0L -> "${bengaliDigits(minutes / 60L)} ঘণ্টা পর মুছবে (নিজের সময়)"
++        else -> "${bengaliDigits(minutes)} মিনিট পর মুছবে (নিজের সময়)"
++    }
++
++    // Options actually shown in the popup, in time order, keep-forever last.
++    fun popupOptions(context: Context): List<Pair<String, Long>> {
++        val visible = visibleOptions(context)
++        val list = OPTIONS.filter { it.second in visible }.toMutableList()
++        val custom = customMinutes(context)
++        if (custom > 0 && list.none { it.second == custom }) {
++            val idx = list.indexOfFirst { it.second == -1L || it.second > custom }
++            val entry = customLabel(custom) to custom
++            if (idx < 0) list.add(entry) else list.add(idx, entry)
++        }
++        return if (list.isEmpty()) OPTIONS.filter { it.second in DEFAULT_VISIBLE } else list
++    }
 +
 +    fun notificationsAllowed(context: Context): Boolean {
 +        val nm = context.getSystemService(NotificationManager::class.java)
@@ -535,7 +599,7 @@ index 0000000..e74603b
 +            text = "স্ক্রিনশট রাখবে নাকি মুছবে?"
 +            textSize = 20f
 +        })
-+        for ((label, minutes) in ScreenshotGuard.OPTIONS) {
++        for ((label, minutes) in ScreenshotGuard.popupOptions(this)) {
 +            layout.addView(Button(this).apply {
 +                text = label
 +                setOnClickListener {
@@ -10271,10 +10335,10 @@ index 0000000..bc77081
 +}
 diff --git a/lib/widgets/settings/screenshot_guard/screenshot_guard.dart b/lib/widgets/settings/screenshot_guard/screenshot_guard.dart
 new file mode 100644
-index 0000000..17ef1ef
+index 0000000..0798e8c
 --- /dev/null
 +++ b/lib/widgets/settings/screenshot_guard/screenshot_guard.dart
-@@ -0,0 +1,167 @@
+@@ -0,0 +1,317 @@
 +import 'dart:async';
 +
 +import 'package:aves/theme/colors.dart';
@@ -10287,6 +10351,36 @@ index 0000000..17ef1ef
 +// Screenshot Guard (Amar Gallery): screenshot popup keep/delete option.
 +// Native side: ScreenshotGuard.kt, channel below.
 +const _channel = MethodChannel('amar/screenshot_guard');
++
++// All retention choices; minutes, -1 = keep forever.
++// Default popup set (owner's marked choices): 60, 300, 1440, 4320, 10080, 43200, -1.
++const _allOptions = <(String, int)>[
++  ('১০ মিনিট পর মুছবে', 10),
++  ('১ ঘণ্টা পর মুছবে', 60),
++  ('৫ ঘণ্টা পর মুছবে', 300),
++  ('৬ ঘণ্টা পর মুছবে', 360),
++  ('২৪ ঘণ্টা পর মুছবে', 1440),
++  ('২ দিন পর মুছবে', 2880),
++  ('৩ দিন পর মুছবে', 4320),
++  ('৪ দিন পর মুছবে', 5760),
++  ('৭ দিন পর মুছবে', 10080),
++  ('৩০ দিন পর মুছবে', 43200),
++  ('মুছবে না, রেখে দাও', -1),
++];
++
++String _bn(int n) {
++  const digits = '০১২৩৪৫৬৭৮৯';
++  return n.toString().split('').map((c) {
++    final d = int.tryParse(c);
++    return d == null ? c : digits[d];
++  }).join();
++}
++
++String _customLabel(int minutes) {
++  if (minutes % 1440 == 0) return '${_bn(minutes ~/ 1440)} দিন পর মুছবে';
++  if (minutes % 60 == 0) return '${_bn(minutes ~/ 60)} ঘণ্টা পর মুছবে';
++  return '${_bn(minutes)} মিনিট পর মুছবে';
++}
 +
 +Future<Map<String, bool>> _status() async {
 +  try {
@@ -10303,17 +10397,17 @@ index 0000000..17ef1ef
 +
 +  @override
 +  Widget icon(BuildContext context) => SettingsTileLeading(
-+        icon: Icons.screenshot_monitor_outlined,
-+        color: context.select<AvesColorsData, Color>((v) => v.privacy),
-+      );
++    icon: Icons.screenshot_monitor_outlined,
++    color: context.select<AvesColorsData, Color>((v) => v.privacy),
++  );
 +
 +  @override
 +  String title(BuildContext context) => 'Screenshot Guard';
 +
 +  @override
 +  Future<List<SettingsTile>> tiles(BuildContext context) async => [
-+        SettingsTileScreenshotGuard(),
-+      ];
++    SettingsTileScreenshotGuard(),
++  ];
 +}
 +
 +class SettingsTileScreenshotGuard extends SettingsTile {
@@ -10336,6 +10430,8 @@ index 0000000..17ef1ef
 +
 +class _ScreenshotGuardTilesState extends State<_ScreenshotGuardTiles> with WidgetsBindingObserver {
 +  Map<String, bool> _s = {};
++  Set<int> _visible = {60, 300, 1440, 4320, 10080, 43200, -1};
++  int _customMinutes = 0;
 +
 +  @override
 +  void initState() {
@@ -10357,7 +10453,96 @@ index 0000000..17ef1ef
 +
 +  Future<void> _refresh() async {
 +    final v = await _status();
-+    if (mounted) setState(() => _s = v);
++    var visible = _visible;
++    var custom = _customMinutes;
++    try {
++      final t = await _channel.invokeMapMethod<String, dynamic>('getTimeOptions');
++      final list = t?['visible'];
++      if (list is List && list.isNotEmpty) {
++        visible = list.map((e) => (e as num).toInt()).toSet();
++      }
++      custom = (t?['customMinutes'] as num?)?.toInt() ?? 0;
++    } catch (_) {}
++    if (mounted) {
++      setState(() {
++        _s = v;
++        _visible = visible;
++        _customMinutes = custom;
++      });
++    }
++  }
++
++  Future<void> _saveVisible() async {
++    try {
++      await _channel.invokeMethod('setVisibleOptions', {'visible': _visible.toList()});
++    } catch (_) {}
++  }
++
++  Future<void> _editCustomTime() async {
++    final controller = TextEditingController();
++    var unit = 'ঘণ্টা';
++    final result = await showDialog<int>(
++      context: context,
++      builder: (dialogContext) => StatefulBuilder(
++        builder: (dialogContext, setDialogState) => AlertDialog(
++          title: const Text('নিজের সময় বসাও'),
++          content: Column(
++            mainAxisSize: MainAxisSize.min,
++            children: [
++              TextField(
++                controller: controller,
++                keyboardType: TextInputType.number,
++                decoration: const InputDecoration(labelText: 'সংখ্যা লেখো, যেমন 2'),
++              ),
++              const SizedBox(height: 12),
++              Wrap(
++                spacing: 8,
++                children: [
++                  for (final u in ['মিনিট', 'ঘণ্টা', 'দিন'])
++                    ChoiceChip(
++                      label: Text(u),
++                      selected: unit == u,
++                      onSelected: (_) => setDialogState(() => unit = u),
++                    ),
++                ],
++              ),
++            ],
++          ),
++          actions: [
++            if (_customMinutes > 0)
++              TextButton(
++                onPressed: () => Navigator.pop(dialogContext, 0),
++                child: const Text('নিজের সময় মুছো'),
++              ),
++            TextButton(
++              onPressed: () => Navigator.pop(dialogContext),
++              child: const Text('বাতিল'),
++            ),
++            TextButton(
++              onPressed: () {
++                final n = int.tryParse(controller.text.trim()) ?? 0;
++                if (n <= 0) {
++                  Navigator.pop(dialogContext);
++                  return;
++                }
++                final minutes = switch (unit) {
++                  'মিনিট' => n,
++                  'দিন' => n * 1440,
++                  _ => n * 60,
++                };
++                Navigator.pop(dialogContext, minutes);
++              },
++              child: const Text('সেভ করো'),
++            ),
++          ],
++        ),
++      ),
++    );
++    if (result == null) return;
++    try {
++      await _channel.invokeMethod('setCustomMinutes', {'minutes': result});
++    } catch (_) {}
++    if (mounted) setState(() => _customMinutes = result);
 +  }
 +
 +  Widget _permTile({
@@ -10426,6 +10611,35 @@ index 0000000..17ef1ef
 +            fixText: 'সব ছবির অনুমতি দাও, নইলে স্ক্রিনশট ধরা পড়বে না',
 +            method: 'openAppSettings',
 +          ),
++          const ListTile(
++            leading: Icon(Icons.schedule_outlined),
++            title: Text('popup-এ কোন সময় দেখাবে'),
++            subtitle: Text('টিক দিয়ে ঠিক করো কোন কোন সময় popup-এ আসবে'),
++          ),
++          for (final (label, minutes) in _allOptions)
++            CheckboxListTile(
++              value: _visible.contains(minutes),
++              onChanged: (checked) {
++                setState(() {
++                  if (checked ?? false) {
++                    _visible.add(minutes);
++                  } else if (_visible.length > 1) {
++                    _visible.remove(minutes);
++                  }
++                });
++                unawaited(_saveVisible());
++              },
++              title: Text(label),
++              controlAffinity: ListTileControlAffinity.leading,
++              dense: true,
++            ),
++          ListTile(
++            leading: const Icon(Icons.more_time_outlined),
++            title: const Text('নিজের সময়'),
++            subtitle: Text(_customMinutes > 0 ? 'popup-এ দেখাবে: ${_customLabel(_customMinutes)} — বদলাতে চাপ দাও' : 'নিজে সময় বসিয়ে রাখো, popup-এ সেই সময়টাও দেখাবে'),
++            trailing: const Icon(Icons.chevron_right),
++            onTap: _editCustomTime,
++          ),
 +          ListTile(
 +            leading: const Icon(Icons.delete_outline),
 +            title: const Text('ট্র্যাশের স্ক্রিনশট'),
@@ -10463,7 +10677,7 @@ index e2ca72b..a37c848 100644
      ThumbnailsSection(),
      ViewerSection(),
 diff --git a/pubspec.yaml b/pubspec.yaml
-index 8384c34..4c6e3fb 100644
+index 8384c34..7a1249d 100644
 --- a/pubspec.yaml
 +++ b/pubspec.yaml
 @@ -8,12 +8,12 @@ publish_to: none
@@ -10471,7 +10685,7 @@ index 8384c34..4c6e3fb 100644
  # - edit Play Store changelog: /whatsnew/whatsnew-en-US
  # - run `scripts/apply_version_bump.sh`
 -version: 1.15.14+188
-+version: 13.4.0+135
++version: 13.5.0+137
  
  environment:
    # this project bundles Flutter SDK via `flutter_wrapper`
