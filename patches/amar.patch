@@ -1247,7 +1247,7 @@ index 0000000..98ddd08
 +}
 diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/UpdateCheck.kt b/android/app/src/main/kotlin/deckers/thibault/aves/UpdateCheck.kt
 new file mode 100644
-index 0000000..905c2ac
+index 0000000..28ae90d
 --- /dev/null
 +++ b/android/app/src/main/kotlin/deckers/thibault/aves/UpdateCheck.kt
 @@ -0,0 +1,299 @@
@@ -1357,9 +1357,9 @@ index 0000000..905c2ac
 +                activity.runOnUiThread {
 +                    if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
 +                    AlertDialog.Builder(activity)
-+                        .setTitle("Amar Gallery আপডেট")
++                        .setTitle("আপডেট করতে হবে")
 +                        .setMessage(
-+                            "নতুন ভার্সন $tag এসেছে। এখন আছে $currentVersion।\n" +
++                            "নতুন ভার্সন $tag এসেছে। এখন আছে $currentVersion। আপডেট করো চাপ দিলেই অ্যাপের ভেতরে ডাউনলোড হয়ে ইনস্টল হবে।\n" +
 +                                "আপডেট করলে আগের অ্যাপ মুছতে হবে না, ওপরেই বসবে।"
 +                        )
 +                        .setPositiveButton("আপডেট করো") { _, _ ->
@@ -1531,7 +1531,7 @@ index 0000000..905c2ac
 +        activity.runOnUiThread {
 +            if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
 +            AlertDialog.Builder(activity)
-+                .setTitle("Amar Gallery আপডেট")
++                .setTitle("আপডেট করতে হবে")
 +                .setMessage(message)
 +                .setPositiveButton("ঠিক আছে", null)
 +                .show()
@@ -8763,9 +8763,208 @@ index 0000000..4fa4682
 +    onTap: checkForAmarUpdate,
 +  );
 +}
+diff --git a/lib/widgets/tools/amar_google_backup.dart b/lib/widgets/tools/amar_google_backup.dart
+new file mode 100644
+index 0000000..852d180
+--- /dev/null
++++ b/lib/widgets/tools/amar_google_backup.dart
+@@ -0,0 +1,193 @@
++import 'dart:convert';
++import 'dart:io';
++
++import 'package:google_sign_in/google_sign_in.dart';
++import 'package:http/http.dart' as http;
++import 'package:material_ui/material_ui.dart';
++
++// Amar Gallery: Gmail login + Google Drive backup.
++// Owner's Google Cloud setup is done (project amar-gallery, Drive API,
++// Android OAuth client for com.milon.amargallery). Users sign in with
++// their own Gmail; photos go to their own Drive (drive.file scope).
++// Front shows only a blue tick when signed in; tapping it shows the
++// account. No name/email on the front (owner instruction).
++
++class AmarGoogleBackupPage extends StatefulWidget {
++  final Future<List<String>> Function() pickImages;
++  const AmarGoogleBackupPage({super.key, required this.pickImages});
++
++  @override
++  State<AmarGoogleBackupPage> createState() => _AmarGoogleBackupPageState();
++}
++
++class _AmarGoogleBackupPageState extends State<AmarGoogleBackupPage> {
++  final GoogleSignIn _signIn = GoogleSignIn(
++    scopes: const ['https://www.googleapis.com/auth/drive.file'],
++  );
++  GoogleSignInAccount? _account;
++  bool _busy = false;
++  String? _status;
++
++  @override
++  void initState() {
++    super.initState();
++    _signIn.onCurrentUserChanged.listen((account) {
++      if (mounted) setState(() => _account = account);
++    });
++    _signIn.signInSilently();
++  }
++
++  Future<void> _login() async {
++    setState(() => _busy = true);
++    try {
++      final account = await _signIn.signIn();
++      if (mounted) {
++        setState(() {
++          _account = account;
++          _status = account == null ? 'লগইন হয়নি।' : 'লগইন হয়েছে।';
++        });
++      }
++    } catch (e) {
++      if (mounted) setState(() => _status = 'লগইন হয়নি: $e');
++    } finally {
++      if (mounted) setState(() => _busy = false);
++    }
++  }
++
++  Future<void> _logout() async {
++    await _signIn.signOut();
++    if (mounted) {
++      setState(() {
++        _account = null;
++        _status = 'লগআউট হয়েছে।';
++      });
++    }
++  }
++
++  void _showAccount() {
++    final account = _account;
++    if (account == null) return;
++    showDialog<void>(
++      context: context,
++      builder: (context) => AlertDialog(
++        title: const Row(
++          children: [
++            Icon(Icons.verified, color: Color(0xFF1D9BF0)),
++            SizedBox(width: 8),
++            Text('Gmail অ্যাকাউন্ট'),
++          ],
++        ),
++        content: Text(account.email),
++        actions: [
++          TextButton(
++            onPressed: () {
++              Navigator.of(context).pop();
++              _logout();
++            },
++            child: const Text('লগআউট'),
++          ),
++          TextButton(
++            onPressed: () => Navigator.of(context).pop(),
++            child: const Text('ঠিক আছে'),
++          ),
++        ],
++      ),
++    );
++  }
++
++  Future<void> _backup() async {
++    final account = _account;
++    if (account == null) return;
++    final paths = await widget.pickImages();
++    if (paths.isEmpty) return;
++    setState(() {
++      _busy = true;
++      _status = 'ব্যাকআপ হচ্ছে…';
++    });
++    var done = 0;
++    try {
++      final auth = await account.authentication;
++      final token = auth.accessToken;
++      if (token == null) throw Exception('access token পাওয়া যায়নি');
++      for (final path in paths) {
++        final file = File(path);
++        if (!await file.exists()) continue;
++        final name = path.split('/').last;
++        final metadata = jsonEncode({'name': name});
++        final boundary = 'amar${DateTime.now().microsecondsSinceEpoch}';
++        final body = <int>[
++          ...utf8.encode(
++            '--$boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n$metadata\r\n'
++            '--$boundary\r\nContent-Type: application/octet-stream\r\n\r\n',
++          ),
++          ...await file.readAsBytes(),
++          ...utf8.encode('\r\n--$boundary--'),
++        ];
++        final response = await http.post(
++          Uri.parse('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart'),
++          headers: {
++            'Authorization': 'Bearer $token',
++            'Content-Type': 'multipart/related; boundary=$boundary',
++          },
++          body: body,
++        );
++        if (response.statusCode == 200 || response.statusCode == 201) {
++          done++;
++        } else {
++          throw Exception('Drive ${response.statusCode}');
++        }
++        if (mounted) setState(() => _status = 'ব্যাকআপ হচ্ছে… $done/${paths.length}');
++      }
++      if (mounted) setState(() => _status = '$doneটি ছবি Drive-এ ব্যাকআপ হয়েছে।');
++    } catch (e) {
++      if (mounted) setState(() => _status = 'ব্যাকআপ হয়নি: $e');
++    } finally {
++      if (mounted) setState(() => _busy = false);
++    }
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final signedIn = _account != null;
++    return Scaffold(
++      appBar: AppBar(title: const Text('Gmail + Drive ব্যাকআপ')),
++      body: Center(
++        child: Padding(
++          padding: const EdgeInsets.all(24),
++          child: Column(
++            mainAxisSize: MainAxisSize.min,
++            children: [
++              if (signedIn)
++                IconButton(
++                  icon: const Icon(Icons.verified, color: Color(0xFF1D9BF0), size: 64),
++                  iconSize: 64,
++                  onPressed: _showAccount,
++                )
++              else
++                const Icon(Icons.cloud_upload_outlined, size: 64),
++              const SizedBox(height: 16),
++              if (_status != null) Text(_status!, textAlign: TextAlign.center),
++              const SizedBox(height: 24),
++              if (!signedIn)
++                FilledButton.icon(
++                  onPressed: _busy ? null : _login,
++                  icon: const Icon(Icons.login),
++                  label: const Text('Gmail দিয়ে লগইন করো'),
++                )
++              else
++                FilledButton.icon(
++                  onPressed: _busy ? null : _backup,
++                  icon: const Icon(Icons.backup),
++                  label: const Text('ছবি Drive-এ ব্যাকআপ করো'),
++                ),
++              if (_busy) ...[
++                const SizedBox(height: 16),
++                const CircularProgressIndicator(),
++              ],
++            ],
++          ),
++        ),
++      ),
++    );
++  }
++}
 diff --git a/lib/widgets/tools/amar_google_config.dart b/lib/widgets/tools/amar_google_config.dart
 new file mode 100644
-index 0000000..48632b8
+index 0000000..9efff2f
 --- /dev/null
 +++ b/lib/widgets/tools/amar_google_config.dart
 @@ -0,0 +1,25 @@
@@ -8783,7 +8982,7 @@ index 0000000..48632b8
 +//
 +// Until then the Tools row stays honest: no fake login button.
 +class AmarGoogleConfig {
-+  static const bool enabled = false;
++  static const bool enabled = true;
 +
 +  static const String packageName = 'com.milon.amargallery';
 +
@@ -8796,10 +8995,10 @@ index 0000000..48632b8
 +}
 diff --git a/lib/widgets/tools/amar_tools.dart b/lib/widgets/tools/amar_tools.dart
 new file mode 100644
-index 0000000..1a820ce
+index 0000000..c67af52
 --- /dev/null
 +++ b/lib/widgets/tools/amar_tools.dart
-@@ -0,0 +1,808 @@
+@@ -0,0 +1,797 @@
 +import 'dart:async';
 +import 'dart:io';
 +import 'dart:math' as math;
@@ -8807,6 +9006,7 @@ index 0000000..1a820ce
 +
 +import 'package:flutter/services.dart';
 +import 'package:local_auth/local_auth.dart';
++import 'package:aves/widgets/tools/amar_google_backup.dart';
 +import 'package:material_ui/material_ui.dart';
 +import 'package:shared_preferences/shared_preferences.dart';
 +
@@ -8871,22 +9071,10 @@ index 0000000..1a820ce
 +          ListTile(
 +            leading: const Icon(Icons.cloud_upload_outlined),
 +            title: const Text('Gmail লগইন + Drive ব্যাকআপ'),
-+            subtitle: const Text('এখনো চালু হয়নি'),
-+            trailing: const Icon(Icons.info_outline),
-+            onTap: () => showDialog<void>(
-+              context: context,
-+              builder: (context) => AlertDialog(
-+                title: const Text('Gmail + Drive ব্যাকআপ'),
-+                content: const Text(
-+                  'এটা চালু করতে মালিকের নিজের Google অ্যাকাউন্টে সেটআপ লাগবে '
-+                  '(Google Cloud-এ অ্যাপ নিবন্ধন)। সেটআপ শেষ হলেই এখানে Gmail দিয়ে '
-+                  'লগইন আর Drive-এ ছবি ব্যাকআপ চালু হবে। এখনো চালু হয়নি, '
-+                  'তাই ভুয়া বোতাম রাখা হয়নি।',
-+                ),
-+                actions: [
-+                  TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('বুঝেছি')),
-+                ],
-+              ),
++            subtitle: const Text('নিজের Gmail দিয়ে লগইন, ছবি নিজের Drive-এ'),
++            trailing: const Icon(Icons.chevron_right),
++            onTap: () => Navigator.of(context).push(
++              MaterialPageRoute(builder: (_) => AmarGoogleBackupPage(pickImages: _pickImages)),
 +            ),
 +          ),
 +        ],
@@ -9808,7 +9996,7 @@ index 9ab0648..d2a1c5c 100644
  
    // side gesture handling by precedence:
 diff --git a/pubspec.yaml b/pubspec.yaml
-index 8384c34..e54abda 100644
+index 8384c34..c355b68 100644
 --- a/pubspec.yaml
 +++ b/pubspec.yaml
 @@ -8,12 +8,12 @@ publish_to: none
@@ -9855,7 +10043,15 @@ index 8384c34..e54abda 100644
    aves_video:
      path: plugins/aves_video
    #  aves_video_exo:
-@@ -156,7 +156,6 @@ dependencies:
+@@ -111,6 +111,7 @@ dependencies:
+   get_it:
+   gpx:
+   highlight:
++  google_sign_in: ^6.2.1
+   http:
+   intl:
+   intl4x:
+@@ -156,7 +157,6 @@ dependencies:
    synchronized:
    url_launcher:
    # `vector_map_tiles` v10.0.0-beta API is unclear to provide sprites
