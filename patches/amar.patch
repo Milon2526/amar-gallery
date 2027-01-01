@@ -5092,15 +5092,24 @@ index 2190231..d3e1db4 100644
  </resources>
 \ No newline at end of file
 diff --git a/android/gradle.properties b/android/gradle.properties
-index 77d063a..d6ebd79 100644
+index 77d063a..62349ad 100644
 --- a/android/gradle.properties
 +++ b/android/gradle.properties
 @@ -1,4 +1,4 @@
 -org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=2G -XX:ReservedCodeCacheSize=512m -XX:+HeapDumpOnOutOfMemoryError -XX:+UseParallelGC
-+org.gradle.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8
++org.gradle.jvmargs=-Xmx6144m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8
  android.useAndroidX=true
  
  # --warning-mode=(all,fail,none,summary)
+@@ -16,7 +16,7 @@ android.r8.optimizedResourceShrinking=true
+ 
+ # enable parallelization
+ org.gradle.parallel=true
+-org.gradle.workers.max=2
++org.gradle.workers.max=4
+ 
+ # most tasks are incompatible with configuration cache as of Gradle v8.14.4
+ org.gradle.configuration-cache=false
 @@ -31,4 +31,7 @@ android.newDsl=true
  org.gradle.tooling.parallel=true
  
@@ -6954,7 +6963,7 @@ index 7438314..0207524 100644
            value: _insetsOverlayEntry != null,
 diff --git a/lib/widgets/editor/amar_photo_editor.dart b/lib/widgets/editor/amar_photo_editor.dart
 new file mode 100644
-index 0000000..b260e5f
+index 0000000..86c6ec3
 --- /dev/null
 +++ b/lib/widgets/editor/amar_photo_editor.dart
 @@ -0,0 +1,840 @@
@@ -7648,7 +7657,7 @@ index 0000000..b260e5f
 +
 +  @override
 +  Widget build(BuildContext context) {
-+    final tools = <(_Tool, IconData, String)>[
++    const tools = <(_Tool, IconData, String)>[
 +      (_Tool.crop, Icons.crop, 'কাটো'),
 +      (_Tool.rotate, Icons.rotate_right, 'ঘোরাও'),
 +      (_Tool.filter, Icons.auto_fix_high, 'ফিল্টার'),
@@ -8635,7 +8644,7 @@ index 0000000..4fa4682
 +}
 diff --git a/lib/widgets/tools/amar_tools.dart b/lib/widgets/tools/amar_tools.dart
 new file mode 100644
-index 0000000..4f523f5
+index 0000000..1a820ce
 --- /dev/null
 +++ b/lib/widgets/tools/amar_tools.dart
 @@ -0,0 +1,808 @@
@@ -8686,7 +8695,7 @@ index 0000000..4f523f5
 +
 +  @override
 +  Widget build(BuildContext context) {
-+    final items = <(IconData, String, String, Widget)>[
++    const items = <(IconData, String, String, Widget)>[
 +      (Icons.lock, 'প্রাইভেট ভল্ট', 'PIN আর ফিঙ্গারপ্রিন্টে গোপন ছবি', const _VaultPage()),
 +      (Icons.content_copy, 'ডুপ্লিকেট ছবি', 'একই ছবি বারবার থাকলে খুঁজে বের করো', const _DuplicatesPage()),
 +      (Icons.grid_view, 'কোলাজ', 'অনেক ছবি একসাথে সাজাও', const _CollagePage()),
@@ -9517,7 +9526,7 @@ index 9ab0648..d2a1c5c 100644
  
    // side gesture handling by precedence:
 diff --git a/pubspec.yaml b/pubspec.yaml
-index 8384c34..7f95a3b 100644
+index 8384c34..9e14a08 100644
 --- a/pubspec.yaml
 +++ b/pubspec.yaml
 @@ -8,12 +8,12 @@ publish_to: none
@@ -9525,7 +9534,7 @@ index 8384c34..7f95a3b 100644
  # - edit Play Store changelog: /whatsnew/whatsnew-en-US
  # - run `scripts/apply_version_bump.sh`
 -version: 1.15.14+188
-+version: 13.10.0+142
++version: 13.11.0+143
  
  environment:
    # this project bundles Flutter SDK via `flutter_wrapper`
