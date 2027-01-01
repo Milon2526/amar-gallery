@@ -1810,10 +1810,10 @@ index 0000000..ac586dc
 +}
 diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/AmarTools.kt b/android/app/src/main/kotlin/deckers/thibault/aves/AmarTools.kt
 new file mode 100644
-index 0000000..51e6204
+index 0000000..2289c96
 --- /dev/null
 +++ b/android/app/src/main/kotlin/deckers/thibault/aves/AmarTools.kt
-@@ -0,0 +1,538 @@
+@@ -0,0 +1,561 @@
 +package deckers.thibault.aves
 +
 +import android.app.Activity
@@ -2001,6 +2001,29 @@ index 0000000..51e6204
 +                    }.start()
 +                }
 +            }
++            "vaultImportUri" -> Thread {
++                // copy a gallery photo (content uri) into the private vault
++                try {
++                    val uri = Uri.parse(call.argument<String>("uri") ?: "")
++                    var name = "amar_vault_${System.currentTimeMillis()}.jpg"
++                    activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
++                        if (c.moveToFirst()) c.getString(0)?.let { name = it }
++                    }
++                    val dir = vaultDir(activity)
++                    var dest = File(dir, name)
++                    var i = 1
++                    while (dest.exists()) {
++                        dest = File(dir, "${dest.nameWithoutExtension}_$i.${dest.extension}")
++                        i++
++                    }
++                    activity.contentResolver.openInputStream(uri)?.use { input ->
++                        dest.outputStream().use { input.copyTo(it) }
++                    } ?: throw IllegalStateException("open failed")
++                    activity.runOnUiThread { result.success(dest.absolutePath) }
++                } catch (e: Exception) {
++                    activity.runOnUiThread { result.error("vault_failed", e.message, null) }
++                }
++            }.start()
 +            "vaultImport" -> {
 +                val path = call.argument<String>("path")
 +                Thread {
@@ -11299,10 +11322,10 @@ index 0000000..9efff2f
 +}
 diff --git a/lib/widgets/tools/amar_tools.dart b/lib/widgets/tools/amar_tools.dart
 new file mode 100644
-index 0000000..691caca
+index 0000000..18d6694
 --- /dev/null
 +++ b/lib/widgets/tools/amar_tools.dart
-@@ -0,0 +1,1101 @@
+@@ -0,0 +1,1169 @@
 +import 'dart:async';
 +import 'dart:io';
 +import 'dart:math' as math;
@@ -11344,6 +11367,74 @@ index 0000000..691caca
 +Future<List<String>> _pickImages() async {
 +  final result = await _channel.invokeListMethod<String>('pickImages');
 +  return result ?? [];
++}
++
++const _vaultPinKey = 'amar_vault_pin_hash';
++
++String _vaultHash(String pin) {
++  var h = 0x811c9dc5;
++  for (final c in 'amar-vault:$pin'.codeUnits) {
++    h = ((h ^ c) * 0x01000193) & 0xffffffff;
++  }
++  return h.toRadixString(16);
++}
++
++// "ভল্টে পাঠাও" from the photo three-dot menu: asks for the user's
++// vault PIN first (or sets one if none exists yet)
++Future<void> amarSendToVault(BuildContext context, String uri) async {
++  final prefs = await SharedPreferences.getInstance();
++  final hasPin = prefs.containsKey(_vaultPinKey);
++  if (!context.mounted) return;
++  final controller = TextEditingController();
++  final pin = await showDialog<String>(
++    context: context,
++    builder: (dialogContext) => AlertDialog(
++      icon: const Icon(Icons.lock),
++      title: Text(hasPin ? 'ভল্টের PIN দাও' : 'ভল্টের PIN বসাও'),
++      content: TextField(
++        controller: controller,
++        keyboardType: TextInputType.number,
++        obscureText: true,
++        maxLength: 8,
++        autofocus: true,
++        decoration: InputDecoration(
++          hintText: hasPin ? 'তোমার সেট করা PIN' : 'কমপক্ষে ৪ সংখ্যার PIN',
++        ),
++        onSubmitted: (v) => Navigator.of(dialogContext).pop(v.trim()),
++      ),
++      actions: [
++        TextButton(
++          onPressed: () => Navigator.of(dialogContext).pop(),
++          child: const Text('বাতিল'),
++        ),
++        FilledButton(
++          onPressed: () => Navigator.of(dialogContext).pop(controller.text.trim()),
++          child: const Text('ভল্টে পাঠাও'),
++        ),
++      ],
++    ),
++  );
++  if (pin == null || pin.isEmpty || !context.mounted) return;
++  if (hasPin) {
++    if (prefs.getString(_vaultPinKey) != _vaultHash(pin)) {
++      _snack(context, 'PIN ভুল হয়েছে, ভল্টে পাঠানো হয়নি');
++      return;
++    }
++  } else {
++    if (pin.length < 4) {
++      _snack(context, 'কমপক্ষে ৪ সংখ্যার PIN দাও');
++      return;
++    }
++    await prefs.setString(_vaultPinKey, _vaultHash(pin));
++  }
++  try {
++    await _channel.invokeMethod<String>('vaultImportUri', {'uri': uri});
++    if (context.mounted) {
++      _snack(context, 'ভল্টে পাঠানো হয়েছে। আসল ছবি গ্যালারিতেও আছে, চাইলে মুছে দাও।');
++    }
++  } on PlatformException {
++    if (context.mounted) _snack(context, 'ভল্টে পাঠানো যায়নি, আবার চেষ্টা করো');
++  }
 +}
 +
 +class AmarToolsPage extends StatelessWidget {
@@ -12569,6 +12660,36 @@ index 0bf5886..1c5a2e9 100644
    }
  
    void _popVisual() {
+diff --git a/lib/widgets/viewer/overlay/bottom/viewer_buttons.dart b/lib/widgets/viewer/overlay/bottom/viewer_buttons.dart
+index 1681a19..9774aeb 100644
+--- a/lib/widgets/viewer/overlay/bottom/viewer_buttons.dart
++++ b/lib/widgets/viewer/overlay/bottom/viewer_buttons.dart
+@@ -24,6 +24,7 @@ import 'package:aves/widgets/common/extensions/build_context.dart';
+ import 'package:aves/widgets/common/identity/buttons/captioned_button.dart';
+ import 'package:aves/widgets/common/identity/buttons/overlay_button.dart';
+ import 'package:aves/widgets/settings/settings_search_page_route.dart';
++import 'package:aves/widgets/tools/amar_tools.dart';
+ import 'package:aves/widgets/viewer/action/entry_action_delegate.dart';
+ import 'package:aves/widgets/viewer/controls/notifications.dart';
+ import 'package:aves/widgets/viewer/overlay/bottom/bottom.dart';
+@@ -271,6 +272,17 @@ class _ViewerButtonRowContentState extends State<ViewerButtonRowContent> {
+                           return [
+                             if (showOrientationActions) _buildRotateAndFlipMenuItems(context),
+                             ...topLevelActions.map((action) => _buildPopupMenuItem(context, action, videoController)),
++                            // Amar Gallery: send this photo to the private
++                            // vault, asking for the vault PIN first
++                            PopupMenuItem<EntryAction>(
++                              onTap: () {
++                                final uri = pageEntry.uri;
++                                WidgetsBinding.instance.addPostFrameCallback((_) {
++                                  if (context.mounted) amarSendToVault(context, uri);
++                                });
++                              },
++                              child: const MenuRow(text: 'ভল্টে পাঠাও', icon: Icon(Icons.lock_outline)),
++                            ),
+                             if (exportActions.isNotEmpty)
+                               PopupMenuExpansionPanel<EntryAction>(
+                                 enabled: !availability.isLocked,
 diff --git a/lib/widgets/viewer/visual/entry_page_view.dart b/lib/widgets/viewer/visual/entry_page_view.dart
 index 9ab0648..d2a1c5c 100644
 --- a/lib/widgets/viewer/visual/entry_page_view.dart
