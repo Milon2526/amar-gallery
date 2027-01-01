@@ -9,14 +9,14 @@ Screenshot Guard আর নিজের Photo Edit (crop, rotate, flip, filter, 
 
 - App name: Amar Gallery
 - Package: com.milon.amargallery
-- Version: 13.8.0 (140)
+- Version: 13.9.0 (141)
 - Upstream base: deckerst/aves @ d9cf3ea321772c01a1049d02e2c6016b6e497018 (v1.15.14 libre)
 
 ## ডাউনলোড ও আপডেট
 
 - সরাসরি APK: GitHub **Releases** পেজ থেকে `AmarGallery-<version>.apk` নামাও।
   (সবার জন্য সরাসরি ডাউনলোড চালু হতে repo **public** থাকতে হবে।)
-- আপডেট: আগের Amar Gallery **মুছতে হবে না** — নতুন APK ওপরেই বসবে,
+- আপডেট: অ্যাপের ভিতরেই ডাউনলোড হয়ে ইনস্টল খুলবে (progress দেখা যাবে)। আগের Amar Gallery **মুছতে হবে না** — নতুন APK ওপরেই বসবে,
   কারণ প্রতিটা ভার্সন একই স্থায়ী signing key দিয়ে সাইন করা।
 - অ্যাপের ভিতর থেকে আপডেট: অ্যাপ খুললেই প্রতিবার Release দেখে; নতুন
   ভার্সন থাকলে জানায়, "আপডেট করো" চাপলে সরাসরি APK ডাউনলোড হয়।

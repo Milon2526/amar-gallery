@@ -65,10 +65,18 @@ index 2918b24..d3e1db4 100644
  </resources>
 \ No newline at end of file
 diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
-index 49f4685..0319455 100644
+index 49f4685..1d3a171 100644
 --- a/android/app/src/main/AndroidManifest.xml
 +++ b/android/app/src/main/AndroidManifest.xml
-@@ -51,6 +51,10 @@
+@@ -45,12 +45,18 @@
+         tools:ignore="SystemPermissionTypo" />
+     <!-- fetch map tiles / reverse geocoding / C2PA signing TSA -->
+     <uses-permission android:name="android.permission.INTERNET" />
++    <!-- in-app update: install the downloaded Amar Gallery APK -->
++    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+     <!-- from Android 12 (API 31), users can optionally grant access to the media management permission -->
+     <uses-permission
+         android:name="android.permission.MANAGE_MEDIA"
          tools:ignore="ProtectedPermissions" />
      <!-- to show analysis service progress via notification -->
      <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -79,7 +87,7 @@ index 49f4685..0319455 100644
      <!-- to change wallpaper -->
      <uses-permission android:name="android.permission.SET_WALLPAPER" />
      <!-- TODO TLAD [permission] remove when this is fixed: https://github.com/flutter/flutter/issues/42451 -->
-@@ -356,6 +360,30 @@
+@@ -356,6 +362,30 @@
          <meta-data
              android:name="io.flutter.embedding.android.EnableHcpp"
              android:value="true" />
@@ -741,17 +749,24 @@ index 0000000..98ddd08
 +}
 diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/UpdateCheck.kt b/android/app/src/main/kotlin/deckers/thibault/aves/UpdateCheck.kt
 new file mode 100644
-index 0000000..fc4fb9d
+index 0000000..905c2ac
 --- /dev/null
 +++ b/android/app/src/main/kotlin/deckers/thibault/aves/UpdateCheck.kt
-@@ -0,0 +1,147 @@
+@@ -0,0 +1,299 @@
 +package deckers.thibault.aves
 +
 +import android.app.Activity
 +import android.app.AlertDialog
 +import android.content.Intent
 +import android.net.Uri
++import android.os.Build
++import android.provider.Settings
 +import android.util.Log
++import android.widget.ProgressBar
++import android.widget.TextView
++import androidx.core.content.FileProvider
++import java.io.File
++import java.io.FileOutputStream
 +import org.json.JSONObject
 +import java.net.HttpURLConnection
 +import java.net.URL
@@ -823,13 +838,15 @@ index 0000000..fc4fb9d
 +                }
 +
 +                // Prefer a direct .apk asset; fall back to the release page.
-+                var downloadUrl = json.optString("html_url")
++                var downloadUrl = ""
++                var assetSize = 0L
 +                val assets = json.optJSONArray("assets")
 +                if (assets != null) {
 +                    for (i in 0 until assets.length()) {
 +                        val asset = assets.optJSONObject(i) ?: continue
 +                        if (asset.optString("name").endsWith(".apk", ignoreCase = true)) {
 +                            downloadUrl = asset.optString("browser_download_url")
++                            assetSize = asset.optLong("size")
 +                            break
 +                        }
 +                    }
@@ -848,13 +865,7 @@ index 0000000..fc4fb9d
 +                                "আপডেট করলে আগের অ্যাপ মুছতে হবে না, ওপরেই বসবে।"
 +                        )
 +                        .setPositiveButton("আপডেট করো") { _, _ ->
-+                            try {
-+                                activity.startActivity(
-+                                    Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl))
-+                                )
-+                            } catch (e: Exception) {
-+                                Log.w(LOG_TAG, "could not open download", e)
-+                            }
++                            downloadAndInstall(activity, downloadUrl, tag, assetSize)
 +                        }
 +                        .setNegativeButton("পরে", null)
 +                        .show()
@@ -866,6 +877,155 @@ index 0000000..fc4fb9d
 +            } finally {
 +                inFlight.set(false)
 +            }
++        }
++    }
++
++
++    /**
++     * Download the APK inside the app (with visible progress) and open the
++     * system installer. Previously this only opened the download URL in the
++     * browser, which on the owner's phone showed nothing at all.
++     */
++    private fun downloadAndInstall(activity: Activity, url: String, tag: String, assetSize: Long) {
++        val cancelled = AtomicBoolean(false)
++        val progressText = TextView(activity).apply {
++            text = "ডাউনলোড শুরু হচ্ছে…"
++            setPadding(48, 32, 48, 8)
++        }
++        val progressBar = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
++            max = 100
++            isIndeterminate = true
++            setPadding(48, 8, 48, 32)
++        }
++        val container = android.widget.LinearLayout(activity).apply {
++            orientation = android.widget.LinearLayout.VERTICAL
++            addView(progressText)
++            addView(progressBar)
++        }
++        val dialog = AlertDialog.Builder(activity)
++            .setTitle("Amar Gallery $tag ডাউনলোড হচ্ছে")
++            .setView(container)
++            .setCancelable(false)
++            .setNegativeButton("বন্ধ করো") { _, _ -> cancelled.set(true) }
++            .show()
++
++        thread(isDaemon = true) {
++            try {
++                val dir = File(activity.cacheDir, "updates").apply { mkdirs() }
++                val part = File(dir, "AmarGallery-$tag.apk.part")
++                val apk = File(dir, "AmarGallery-$tag.apk")
++                val connection = URL(url).openConnection() as HttpURLConnection
++                connection.connectTimeout = 15_000
++                connection.readTimeout = 30_000
++                connection.instanceFollowRedirects = true
++                connection.setRequestProperty("User-Agent", "AmarGallery")
++                if (connection.responseCode !in 200..299) {
++                    throw IllegalStateException("HTTP ${connection.responseCode}")
++                }
++                val total = when {
++                    connection.contentLengthLong > 0 -> connection.contentLengthLong
++                    assetSize > 0 -> assetSize
++                    else -> 0L
++                }
++                var downloaded = 0L
++                var lastPercent = -1
++                connection.inputStream.use { input ->
++                    FileOutputStream(part).use { output ->
++                        val buffer = ByteArray(64 * 1024)
++                        while (true) {
++                            if (cancelled.get()) throw InterruptedException("cancelled")
++                            val read = input.read(buffer)
++                            if (read < 0) break
++                            output.write(buffer, 0, read)
++                            downloaded += read
++                            if (total > 0) {
++                                val percent = (downloaded * 100 / total).toInt()
++                                if (percent != lastPercent) {
++                                    lastPercent = percent
++                                    activity.runOnUiThread {
++                                        progressBar.isIndeterminate = false
++                                        progressBar.progress = percent
++                                        progressText.text =
++                                            "ডাউনলোড হচ্ছে… $percent% (${downloaded / 1_000_000} / ${total / 1_000_000} MB)"
++                                    }
++                                }
++                            }
++                        }
++                    }
++                }
++                if (downloaded <= 0L || (total > 0 && downloaded < total)) {
++                    throw IllegalStateException("incomplete download: $downloaded/$total")
++                }
++                if (apk.exists()) apk.delete()
++                if (!part.renameTo(apk)) throw IllegalStateException("could not save APK")
++                // Safety: only install our own package.
++                val archive = activity.packageManager.getPackageArchiveInfo(apk.absolutePath, 0)
++                if (archive == null || archive.packageName != activity.packageName) {
++                    throw IllegalStateException("unexpected package: ${archive?.packageName}")
++                }
++                activity.runOnUiThread {
++                    dialog.dismiss()
++                    install(activity, apk)
++                }
++            } catch (e: InterruptedException) {
++                activity.runOnUiThread { dialog.dismiss() }
++            } catch (e: Exception) {
++                Log.w(LOG_TAG, "update download failed", e)
++                activity.runOnUiThread {
++                    dialog.dismiss()
++                    showMessage(
++                        activity,
++                        "আপডেট ডাউনলোড হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করো।"
++                    )
++                }
++            }
++        }
++    }
++
++    private fun install(activity: Activity, apk: File) {
++        // Android 8+: each app needs the user's "install unknown apps" grant.
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
++            !activity.packageManager.canRequestPackageInstalls()
++        ) {
++            AlertDialog.Builder(activity)
++                .setTitle("একটা অনুমতি লাগবে")
++                .setMessage(
++                    "আপডেট বসাতে Amar Gallery-কে অনুমতি দিতে হবে। " +
++                        "পরের পেজে \"Allow from this source\" চালু করে ফিরে এসে আবার আপডেট করো চাপ দাও।"
++                )
++                .setPositiveButton("অনুমতি দাও") { _, _ ->
++                    try {
++                        activity.startActivity(
++                            Intent(
++                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
++                                Uri.parse("package:${activity.packageName}")
++                            )
++                        )
++                    } catch (e: Exception) {
++                        Log.w(LOG_TAG, "could not open install permission settings", e)
++                        showMessage(activity, "অনুমতির পেজ খোলা যায়নি। ফোনের Settings থেকে Amar Gallery-কে অনুমতি দাও।")
++                    }
++                }
++                .setNegativeButton("পরে", null)
++                .show()
++            return
++        }
++        try {
++            val uri = FileProvider.getUriForFile(
++                activity,
++                "${activity.packageName}.file_provider",
++                apk
++            )
++            activity.startActivity(
++                Intent(Intent.ACTION_VIEW).apply {
++                    setDataAndType(uri, "application/vnd.android.package-archive")
++                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
++                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
++                }
++            )
++        } catch (e: Exception) {
++            Log.w(LOG_TAG, "could not open installer", e)
++            showMessage(activity, "ইনস্টল খোলা যায়নি। আবার আপডেট করো চাপ দিয়ে চেষ্টা করো।")
 +        }
 +    }
 +
@@ -4433,6 +4593,57 @@ index 2190231..d3e1db4 100644
 +    <string name="app_name">Amar Gallery</string>
  </resources>
 \ No newline at end of file
+diff --git a/android/gradle.properties b/android/gradle.properties
+index 77d063a..d6ebd79 100644
+--- a/android/gradle.properties
++++ b/android/gradle.properties
+@@ -1,4 +1,4 @@
+-org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=2G -XX:ReservedCodeCacheSize=512m -XX:+HeapDumpOnOutOfMemoryError -XX:+UseParallelGC
++org.gradle.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8
+ android.useAndroidX=true
+ 
+ # --warning-mode=(all,fail,none,summary)
+@@ -31,4 +31,7 @@ android.newDsl=true
+ org.gradle.tooling.parallel=true
+ 
+ # https://github.com/flutter/flutter/issues/196559#issuecomment-6927094285
+-force-version-code-ignoring-abi=true
+\ No newline at end of file
++force-version-code-ignoring-abi=true
++org.gradle.daemon=false
++
++
+diff --git a/android/gradle/gradle-daemon-jvm.properties b/android/gradle/gradle-daemon-jvm.properties
+deleted file mode 100644
+index ae0c328..0000000
+--- a/android/gradle/gradle-daemon-jvm.properties
++++ /dev/null
+@@ -1,13 +0,0 @@
+-#This file is generated by updateDaemonJvm
+-toolchainUrl.FREE_BSD.AARCH64=https\://api.foojay.io/disco/v3.0/ids/402983f310a88ac68b3e883c7c91c760/redirect
+-toolchainUrl.FREE_BSD.X86_64=https\://api.foojay.io/disco/v3.0/ids/e50b80b5a11d194a898bc3e6211b7c4b/redirect
+-toolchainUrl.LINUX.AARCH64=https\://api.foojay.io/disco/v3.0/ids/402983f310a88ac68b3e883c7c91c760/redirect
+-toolchainUrl.LINUX.X86_64=https\://api.foojay.io/disco/v3.0/ids/e50b80b5a11d194a898bc3e6211b7c4b/redirect
+-toolchainUrl.MAC_OS.AARCH64=https\://api.foojay.io/disco/v3.0/ids/f257be9f04bfdf169051808541767806/redirect
+-toolchainUrl.MAC_OS.X86_64=https\://api.foojay.io/disco/v3.0/ids/1dcbacacca32618bd21ec5465779ade1/redirect
+-toolchainUrl.UNIX.AARCH64=https\://api.foojay.io/disco/v3.0/ids/402983f310a88ac68b3e883c7c91c760/redirect
+-toolchainUrl.UNIX.X86_64=https\://api.foojay.io/disco/v3.0/ids/e50b80b5a11d194a898bc3e6211b7c4b/redirect
+-toolchainUrl.WINDOWS.AARCH64=https\://api.foojay.io/disco/v3.0/ids/476d3c08f4989328dee56d22e202d98d/redirect
+-toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/552c7bffe0370c66410a51c55985b511/redirect
+-toolchainVendor=ADOPTIUM
+-toolchainVersion=21
+diff --git a/android/settings.gradle.kts b/android/settings.gradle.kts
+index 519c579..82b423a 100644
+--- a/android/settings.gradle.kts
++++ b/android/settings.gradle.kts
+@@ -22,7 +22,6 @@ plugins {
+ 
+     // provide a repository to download additional JDKs
+     // e.g. for java/kotlin `jvmToolchain` defined in build scripts
+-    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+ 
+     // define versions (Gradle version catalog cannot be referenced here)
+     id("com.android.application") version "9.5.3" apply false
 diff --git a/assets/amar_logo.png b/assets/amar_logo.png
 new file mode 100644
 index 0000000000000000000000000000000000000000..c1955a8f86a38c93efc7cf0e12ede0a52a0e0c64
@@ -7973,7 +8184,7 @@ index 9ab0648..d2a1c5c 100644
  
    // side gesture handling by precedence:
 diff --git a/pubspec.yaml b/pubspec.yaml
-index 8384c34..9223b0e 100644
+index 8384c34..6f12409 100644
 --- a/pubspec.yaml
 +++ b/pubspec.yaml
 @@ -8,12 +8,12 @@ publish_to: none
@@ -7981,7 +8192,7 @@ index 8384c34..9223b0e 100644
  # - edit Play Store changelog: /whatsnew/whatsnew-en-US
  # - run `scripts/apply_version_bump.sh`
 -version: 1.15.14+188
-+version: 13.8.0+140
++version: 13.9.0+141
  
  environment:
    # this project bundles Flutter SDK via `flutter_wrapper`
