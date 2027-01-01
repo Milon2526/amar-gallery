@@ -6751,20 +6751,21 @@ index 6fb47a9..2791573 100644
        'Android: ${androidInfo.version.release}, API ${androidInfo.version.sdkInt}, MPC $mpc, build: ${androidInfo.display}',
        'Device: ${androidInfo.manufacturer} ${androidInfo.model}',
 diff --git a/lib/widgets/collection/collection_page.dart b/lib/widgets/collection/collection_page.dart
-index e438929..38f65ab 100644
+index e438929..95daf20 100644
 --- a/lib/widgets/collection/collection_page.dart
 +++ b/lib/widgets/collection/collection_page.dart
-@@ -2,7 +2,9 @@ import 'dart:async';
+@@ -2,7 +2,10 @@ import 'dart:async';
  
  import 'package:aves/app_mode.dart';
  import 'package:aves/model/entry/entry.dart';
 +import 'package:aves/model/filters/container/album_group.dart';
++import 'package:aves/model/filters/favourite.dart';
  import 'package:aves/model/filters/filters.dart';
 +import 'package:aves/model/filters/mime.dart';
  import 'package:aves/model/filters/query.dart';
  import 'package:aves/model/filters/trash.dart';
  import 'package:aves/model/highlight.dart';
-@@ -27,6 +29,7 @@ import 'package:aves/widgets/common/extensions/build_context.dart';
+@@ -27,6 +30,7 @@ import 'package:aves/widgets/common/extensions/build_context.dart';
  import 'package:aves/widgets/common/identity/aves_fab.dart';
  import 'package:aves/widgets/common/providers/query_provider.dart';
  import 'package:aves/widgets/common/providers/selection_provider.dart';
@@ -6772,7 +6773,7 @@ index e438929..38f65ab 100644
  import 'package:aves/widgets/navigation/drawer/app_drawer.dart';
  import 'package:aves/widgets/navigation/nav_bar.dart';
  import 'package:aves/widgets/navigation/nav_item_state.dart';
-@@ -151,13 +154,32 @@ class _CollectionPageState extends State<CollectionPage> {
+@@ -151,13 +155,33 @@ class _CollectionPageState extends State<CollectionPage> {
    }
  
    Widget _buildMobilePage(BuildContext context) {
@@ -6793,7 +6794,8 @@ index e438929..38f65ab 100644
 +            final showButton = !isTrash && !filters.any((filter) => filter is AlbumBaseFilter);
 +            if (isTrash) return (null, showButton);
 +            if (filters.isEmpty) return (0, showButton);
-+            if (filters.length == 1 && filters.contains(MimeFilter.video)) return (1, showButton);
++            if (filters.length == 1 && filters.contains(MimeFilter.video)) return (2, showButton);
++            if (filters.length == 1 && filters.contains(FavouriteFilter.instance)) return (3, showButton);
 +            return (null, showButton);
 +          },
 +          builder: (context, swipe, child) => AmarSwipeNav(
@@ -7808,7 +7810,7 @@ index 0000000..86c6ec3
 +  bool shouldRepaint(covariant _EditorPainter oldDelegate) => true;
 +}
 diff --git a/lib/widgets/filter_grids/albums_page.dart b/lib/widgets/filter_grids/albums_page.dart
-index 2fc285d..b65984f 100644
+index 2fc285d..9c0c194 100644
 --- a/lib/widgets/filter_grids/albums_page.dart
 +++ b/lib/widgets/filter_grids/albums_page.dart
 @@ -18,6 +18,7 @@ import 'package:aves/widgets/filter_grids/common/action_delegates/album_set.dart
@@ -7865,7 +7867,7 @@ index 2fc285d..b65984f 100644
 -                              icon: AIcons.album,
 -                              text: context.l10n.albumEmpty,
 +    return AmarSwipeNav(
-+      index: settings.useTvLayout ? null : 2,
++      index: settings.useTvLayout ? null : 1,
 +      showAlbumButton: false,
 +      child: MultiProvider(
 +        providers: [
@@ -7935,12 +7937,13 @@ index 2fc285d..b65984f 100644
    }
 diff --git a/lib/widgets/navigation/amar_swipe_nav.dart b/lib/widgets/navigation/amar_swipe_nav.dart
 new file mode 100644
-index 0000000..bc77081
+index 0000000..2d27d01
 --- /dev/null
 +++ b/lib/widgets/navigation/amar_swipe_nav.dart
-@@ -0,0 +1,199 @@
+@@ -0,0 +1,202 @@
 +import 'dart:async';
 +
++import 'package:aves/model/filters/favourite.dart';
 +import 'package:aves/model/filters/mime.dart';
 +import 'package:aves/theme/icons.dart';
 +import 'package:aves/widgets/collection/collection_page.dart';
@@ -7952,7 +7955,8 @@ index 0000000..bc77081
 +import 'package:provider/provider.dart';
 +import 'package:shared_preferences/shared_preferences.dart';
 +
-+// Amar Gallery: swipe between Collection (0) -> Videos (1) -> Albums (2),
++// Amar Gallery: swipe right Photos (0) -> Albums (1) -> Videos (2) ->
++// Favorites (3); swipe left goes back. Owner request 2027-01-01.
 +// plus a draggable floating button that jumps to Albums.
 +// The button lives inside the page body, so opening a photo (a new route
 +// pushed on top) hides it, and coming back shows it again.
@@ -7971,12 +7975,13 @@ index 0000000..bc77081
 +
 +  static List<AvesNavItem> get sequence => [
 +    const AvesNavItem(routeName: CollectionPage.routeName),
-+    AvesNavItem(routeName: CollectionPage.routeName, filters: {MimeFilter.video}),
 +    const AvesNavItem(routeName: AlbumListPage.routeName),
++    AvesNavItem(routeName: CollectionPage.routeName, filters: {MimeFilter.video}),
++    AvesNavItem(routeName: CollectionPage.routeName, filters: {FavouriteFilter.instance}),
 +  ];
 +
 +  static void goToAlbums(BuildContext context) {
-+    final item = sequence[2];
++    final item = sequence[1];
 +    context.read<PageRoutingInfo>().userTargetItem = item;
 +    unawaited(item.goTo(context));
 +  }
@@ -8009,8 +8014,8 @@ index 0000000..bc77081
 +    if (duration > const Duration(milliseconds: 700)) return;
 +
 +    final isRtl = Directionality.of(context) == TextDirection.rtl;
-+    // swipe left = next page, swipe right = previous page (mirrored in RTL)
-+    final step = (delta.dx < 0) != isRtl ? 1 : -1;
++    // swipe right = next page, swipe left = previous page (mirrored in RTL)
++    final step = (delta.dx > 0) != isRtl ? 1 : -1;
 +    final target = index + step;
 +    if (target < 0 || target >= AmarSwipeNav.sequence.length) return;
 +
@@ -8641,6 +8646,37 @@ index 0000000..4fa4682
 +    subtitle: Text('নতুন ভার্সন এসেছে কিনা এখনই দেখো'),
 +    onTap: checkForAmarUpdate,
 +  );
++}
+diff --git a/lib/widgets/tools/amar_google_config.dart b/lib/widgets/tools/amar_google_config.dart
+new file mode 100644
+index 0000000..48632b8
+--- /dev/null
++++ b/lib/widgets/tools/amar_google_config.dart
+@@ -0,0 +1,25 @@
++// Amar Gallery: Gmail login + Google Drive backup configuration.
++//
++// Prepared so the feature can be switched on as soon as the owner
++// finishes the one-time Google Cloud setup:
++//   1. Create a Google Cloud project (owner's own Google account).
++//   2. Enable the Google Drive API.
++//   3. Configure the OAuth consent screen (app name: Amar Gallery).
++//   4. Create an Android OAuth client for package
++//      `com.milon.amargallery` with the release signing SHA-1.
++//   5. Put the resulting client ID in [androidClientId] below and set
++//      [enabled] to true, then add the sign-in/backup implementation.
++//
++// Until then the Tools row stays honest: no fake login button.
++class AmarGoogleConfig {
++  static const bool enabled = false;
++
++  static const String packageName = 'com.milon.amargallery';
++
++  // Filled in after the owner's Google Cloud setup.
++  static const String androidClientId = '';
++
++  // Drive scope for app-created backup files only (least privilege):
++  // users' photos go to their own Drive, never the owner's.
++  static const String driveScope = 'https://www.googleapis.com/auth/drive.file';
 +}
 diff --git a/lib/widgets/tools/amar_tools.dart b/lib/widgets/tools/amar_tools.dart
 new file mode 100644
@@ -9491,6 +9527,136 @@ index 36240c6..69ec5d3 100644
          appService.edit(targetEntry.uri, targetEntry.mimeType).then((fields) async {
            final error = fields['error'] as String?;
            if (error == null) {
+diff --git a/lib/widgets/viewer/entry_vertical_pager.dart b/lib/widgets/viewer/entry_vertical_pager.dart
+index 545c02c..867e911 100644
+--- a/lib/widgets/viewer/entry_vertical_pager.dart
++++ b/lib/widgets/viewer/entry_vertical_pager.dart
+@@ -20,7 +20,6 @@ import 'package:aves/widgets/viewer/controls/intents.dart';
+ import 'package:aves/widgets/viewer/controls/notifications.dart';
+ import 'package:aves/widgets/viewer/controls/shortcuts.dart';
+ import 'package:aves/widgets/viewer/entry_horizontal_pager.dart';
+-import 'package:aves/widgets/viewer/info/info_page.dart';
+ import 'package:aves/widgets/viewer/multipage/conductor.dart';
+ import 'package:aves/widgets/viewer/video/conductor.dart';
+ import 'package:aves_magnifier/aves_magnifier.dart';
+@@ -139,34 +138,10 @@ class _ViewerVerticalPageViewState extends State<ViewerVerticalPageView> {
+       _buildImagePage(),
+     ];
+ 
+-    final appMode = context.read<ValueNotifier<AppMode>>().value;
+-    if (!<AppMode>{.screenSaver, .slideshow}.contains(appMode)) {
+-      final infoPage = NotificationListener<ShowImageNotification>(
+-        onNotification: (notification) {
+-          widget.onImagePageRequested();
+-          return true;
+-        },
+-        child: ValueListenableBuilder<double>(
+-          valueListenable: _infoPageInViewNotifier,
+-          builder: (context, inView, child) {
+-            return Visibility(
+-              visible: inView > 0,
+-              child: child!,
+-            );
+-          },
+-          child: FocusScope(
+-            child: InfoPage(
+-              collection: collection,
+-              entryNotifier: widget.entryNotifier,
+-              isScrollingNotifier: _isVerticallyScrollingNotifier,
+-              pageInViewNotifier: _infoPageInViewNotifier,
+-            ),
+-          ),
+-        ),
+-      );
+-
+-      pages.add(infoPage);
+-    }
++    // Amar Gallery (owner request 2027-01-01): swiping up in the viewer
++    // returns to the gallery, like swiping down. Details are not shown
++    // below the photo; they open from the three-dot menu instead.
++    pages.add(transitionPage);
+ 
+     return ValueListenableBuilder<double>(
+       valueListenable: _backgroundOpacityNotifier,
+diff --git a/lib/widgets/viewer/entry_viewer_stack.dart b/lib/widgets/viewer/entry_viewer_stack.dart
+index 0bf5886..1c5a2e9 100644
+--- a/lib/widgets/viewer/entry_viewer_stack.dart
++++ b/lib/widgets/viewer/entry_viewer_stack.dart
+@@ -27,6 +27,7 @@ import 'package:aves/widgets/viewer/controls/controller.dart';
+ import 'package:aves/widgets/viewer/controls/notifications.dart';
+ import 'package:aves/widgets/viewer/entry_vertical_pager.dart';
+ import 'package:aves/widgets/viewer/hero.dart';
++import 'package:aves/widgets/viewer/info/info_page.dart';
+ import 'package:aves/widgets/viewer/multipage/conductor.dart';
+ import 'package:aves/widgets/viewer/overlay/bottom/bottom.dart';
+ import 'package:aves/widgets/viewer/overlay/bottom/locked.dart';
+@@ -637,7 +638,7 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
+     } else if (notification is PopVisualNotification) {
+       _popVisual();
+     } else if (notification is ShowInfoPageNotification) {
+-      _goToVerticalPage(infoPage);
++      _showInfoPage();
+     } else if (notification is ShowPreviousEntryNotification) {
+       _goToHorizontalPageByDelta(delta: -1, animate: notification.animate);
+     } else if (notification is ShowNextEntryNotification) {
+@@ -704,6 +705,28 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
+     );
+   }
+ 
++  // Amar Gallery: details open as their own page from the three-dot menu
++  void _showInfoPage() {
++    unawaited(
++      Navigator.of(context).push(
++        MaterialPageRoute<void>(
++          builder: (routeContext) => NotificationListener<ShowImageNotification>(
++            onNotification: (notification) {
++              Navigator.of(routeContext).pop();
++              return true;
++            },
++            child: InfoPage(
++              collection: collection,
++              entryNotifier: entryNotifier,
++              isScrollingNotifier: ValueNotifier(false),
++              pageInViewNotifier: ValueNotifier(1),
++            ),
++          ),
++        ),
++      ),
++    );
++  }
++
+   Future<void> _goToVerticalPage(int page) async {
+     if (settings.animate) {
+       final start = _verticalPager.offset;
+@@ -729,9 +752,9 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
+       case imagePage:
+         reportService.log('Nav move to Image page');
+       case infoPage:
+-        reportService.log('Nav move to Info page');
+-        // prevent hero when viewer is offscreen
+-        _heroInfoNotifier.value = null;
++        // Amar Gallery: swipe up leaves the viewer, back to the gallery
++        dismissFeedback(context);
++        _popVisual();
+         if (!animate) {
+           _verticalPager.jumpToPage(page);
+         }
+@@ -859,13 +882,8 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
+   }
+ 
+   void _onPopInvoked() {
+-    if (_currentVerticalPage.value == infoPage) {
+-      // back from info to image
+-      _goToVerticalPage(imagePage);
+-    } else {
+-      if (!_isEntryTracked) _trackEntry();
+-      _popVisual();
+-    }
++    if (!_isEntryTracked) _trackEntry();
++    _popVisual();
+   }
+ 
+   void _popVisual() {
 diff --git a/lib/widgets/viewer/visual/entry_page_view.dart b/lib/widgets/viewer/visual/entry_page_view.dart
 index 9ab0648..d2a1c5c 100644
 --- a/lib/widgets/viewer/visual/entry_page_view.dart
@@ -9526,7 +9692,7 @@ index 9ab0648..d2a1c5c 100644
  
    // side gesture handling by precedence:
 diff --git a/pubspec.yaml b/pubspec.yaml
-index 8384c34..9e14a08 100644
+index 8384c34..e54abda 100644
 --- a/pubspec.yaml
 +++ b/pubspec.yaml
 @@ -8,12 +8,12 @@ publish_to: none
@@ -9534,7 +9700,7 @@ index 8384c34..9e14a08 100644
  # - edit Play Store changelog: /whatsnew/whatsnew-en-US
  # - run `scripts/apply_version_bump.sh`
 -version: 1.15.14+188
-+version: 13.11.0+143
++version: 13.12.0+144
  
  environment:
    # this project bundles Flutter SDK via `flutter_wrapper`
