@@ -6750,6 +6750,34 @@ index 6fb47a9..2791573 100644
        'Flutter: ${FlutterVersion.channel} ${FlutterVersion.version}',
        'Android: ${androidInfo.version.release}, API ${androidInfo.version.sdkInt}, MPC $mpc, build: ${androidInfo.display}',
        'Device: ${androidInfo.manufacturer} ${androidInfo.model}',
+diff --git a/lib/widgets/collection/app_bar.dart b/lib/widgets/collection/app_bar.dart
+index 585038b..dcfbe30 100644
+--- a/lib/widgets/collection/app_bar.dart
++++ b/lib/widgets/collection/app_bar.dart
+@@ -221,9 +221,13 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
+                           hasDrawer: appMode.canNavigate,
+                           isSelecting: isSelecting,
+                         ),
+-                        title: _buildAppBarTitle(isSelecting),
++                        // Amar Gallery: no big COLLECTION title bar while browsing
++                        title: isSelecting ? _buildAppBarTitle(isSelecting) : const SizedBox(),
++                        floatingButtons: !useTvLayout && !isSelecting,
+                         actions: (context, maxWidth) => useTvLayout ? [] : _buildActions(context, selection, maxWidth),
+-                        bottom: Column(
++                        bottom: (!useTvLayout && !showFilterBar && !layoutBarEnabled && !queryEnabled)
++                            ? null
++                            : Column(
+                           children: [
+                             if (useTvLayout)
+                               SizedBox(
+@@ -615,6 +619,7 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
+         return IconButton(
+           key: _getActionKey(action),
+           icon: action.getIcon(),
++          iconSize: action == EntrySetAction.searchCollection ? 32 : null,
+           onPressed: onPressed,
+           focusNode: focusNode,
+           tooltip: action.getText(context),
 diff --git a/lib/widgets/collection/collection_page.dart b/lib/widgets/collection/collection_page.dart
 index e438929..95daf20 100644
 --- a/lib/widgets/collection/collection_page.dart
@@ -6808,6 +6836,94 @@ index e438929..95daf20 100644
          floatingActionButton: _buildFab(context),
          drawer: _buildDrawer(context),
          bottomNavigationBar: _buildBottomBar(context),
+diff --git a/lib/widgets/common/bars/app_bar/app_bar.dart b/lib/widgets/common/bars/app_bar/app_bar.dart
+index ba46c64..478695c 100644
+--- a/lib/widgets/common/bars/app_bar/app_bar.dart
++++ b/lib/widgets/common/bars/app_bar/app_bar.dart
+@@ -20,6 +20,8 @@ class const AvesAppBar({
+   required final List<Widget> Function(BuildContext context, double maxWidth) actions,
+   final Widget? bottom,
+   final Object? transitionKey,
++  // Amar Gallery: no bar box, just floating round buttons over the grid
++  final bool floatingButtons = false,
+ }) extends StatelessWidget {
+   static const leadingHeroTag = 'appbar-leading';
+   static const titleHeroTag = 'appbar-title';
+@@ -38,16 +40,35 @@ class const AvesAppBar({
+       _leading = FontSizeIconTheme(
+         child: _leading,
+       );
++      if (floatingButtons) {
++        _leading = Material(
++          color: colorScheme.surface.withValues(alpha: .92),
++          shape: const CircleBorder(),
++          elevation: 3,
++          child: _leading,
++        );
++      }
+     }
+ 
++    Widget chip(Widget child) => Padding(
++      padding: const EdgeInsets.symmetric(horizontal: 3),
++      child: Material(
++        color: colorScheme.surface.withValues(alpha: .92),
++        shape: const CircleBorder(),
++        elevation: 3,
++        child: child,
++      ),
++    );
++
+     Widget _title = FontSizeIconTheme(
+       child: LayoutBuilder(
+         builder: (context, constraints) {
++          final actionWidgets = actions(context, max(0, constraints.maxWidth - _titleMinWidth));
+           return Row(
+             key: ValueKey(transitionKey),
+             children: [
+               Expanded(child: title),
+-              ...(actions(context, max(0, constraints.maxWidth - _titleMinWidth))),
++              ...(floatingButtons ? actionWidgets.whereType<Widget>().where((w) => w is! SizedBox).map(chip) : actionWidgets),
+             ],
+           );
+         },
+@@ -86,7 +107,9 @@ class const AvesAppBar({
+           bottom: false,
+           child: AnnotatedRegion<SystemUiOverlayStyle>(
+             value: AvesApp.themeSystemOverlayStyle(theme),
+-            child: AvesPageBar(
++            child: floatingButtons && bottom == null
++                ? _floatingChild(theme, colorScheme, textScaler, _leading, _title)
++                : AvesPageBar(
+               margin: margin,
+               builder: (context, child) {
+                 return Material(
+@@ -140,6 +163,26 @@ class const AvesAppBar({
+     );
+   }
+ 
++  Widget _floatingChild(ThemeData theme, ColorScheme colorScheme, TextScaler textScaler, Widget? leading, Widget title) {
++    return Padding(
++      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
++      child: SizedBox(
++        height: textScaler.scale(kToolbarHeight),
++        child: Row(
++          children: [
++            leading ?? const SizedBox(width: 16),
++            Expanded(
++              child: DefaultTextStyle(
++                style: theme.appBarTheme.titleTextStyle!,
++                child: title,
++              ),
++            ),
++          ],
++        ),
++      ),
++    );
++  }
++
+   static Widget _flightShuttleBuilder(
+     BuildContext flightContext,
+     Animation<double> animation,
 diff --git a/lib/widgets/common/grid/overlay.dart b/lib/widgets/common/grid/overlay.dart
 index 85d2d13..65bfad4 100644
 --- a/lib/widgets/common/grid/overlay.dart
