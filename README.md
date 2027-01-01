@@ -1,12 +1,30 @@
 # Amar Gallery
 
+**মালিক ও উদ্ভাবক: মোঃ মিলন মিয়া (Milon2526)।**
+এই সফটওয়্যারটি Amar Gallery নামে একমাত্র তাঁরই; অন্য কারো নামে চালানো যাবে না।
+**Owner and creator: Md. Milon Mia (Milon2526). Amar Gallery belongs solely to him.**
+
 Aves Gallery (deckerst/aves, BSD 3-Clause) ভিত্তি করে বানানো গ্যালারি অ্যাপ,
-Screenshot Guard ফিচারসহ।
+Screenshot Guard ফিচারসহ। আসল লেখকের নাম ও লাইসেন্সের লেখা রাখা হয়েছে।
 
 - App name: Amar Gallery
 - Package: com.milon.amargallery
-- Version: 13.0.0 (130)
+- Version: 13.1.0 (132)
 - Upstream base: deckerst/aves @ d9cf3ea321772c01a1049d02e2c6016b6e497018 (v1.15.14 libre)
+
+## ডাউনলোড ও আপডেট
+
+- সরাসরি APK: GitHub **Releases** পেজ থেকে `AmarGallery-<version>.apk` নামাও।
+  (সবার জন্য সরাসরি ডাউনলোড চালু হতে repo **public** থাকতে হবে।)
+- আপডেট: আগের Amar Gallery **মুছতে হবে না** — নতুন APK ওপরেই বসবে,
+  কারণ প্রতিটা ভার্সন একই স্থায়ী signing key দিয়ে সাইন করা।
+- অ্যাপের ভিতর থেকে আপডেট: অ্যাপ খুললে দিনে একবার Release দেখে; নতুন
+  ভার্সন থাকলে জানায়, "আপডেট করো" চাপলে সরাসরি APK ডাউনলোড হয়।
+
+## নতুন ভার্সন বের করা
+
+1. `patches/amar.patch`-এ ভার্সন বাড়িয়ে push করো।
+2. Tag দাও, যেমন `v13.1.0` — Actions নিজে APK বানিয়ে Release-এ তুলে দেবে।
 
 এই repo-তে শুধু আমাদের বদলগুলোর প্যাচ (`patches/amar.patch`) আর
 GitHub Actions workflow আছে। Actions আসল Aves সোর্স নামিয়ে প্যাচ লাগিয়ে
