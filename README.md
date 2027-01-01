@@ -9,7 +9,7 @@ Screenshot Guard ফিচারসহ। আসল লেখকের নাম
 
 - App name: Amar Gallery
 - Package: com.milon.amargallery
-- Version: 13.1.0 (132)
+- Version: 13.2.0 (133)
 - Upstream base: deckerst/aves @ d9cf3ea321772c01a1049d02e2c6016b6e497018 (v1.15.14 libre)
 
 ## ডাউনলোড ও আপডেট
@@ -24,7 +24,7 @@ Screenshot Guard ফিচারসহ। আসল লেখকের নাম
 ## নতুন ভার্সন বের করা
 
 1. `patches/amar.patch`-এ ভার্সন বাড়িয়ে push করো।
-2. Tag দাও, যেমন `v13.1.0` — Actions নিজে APK বানিয়ে Release-এ তুলে দেবে।
+2. Tag দাও, যেমন `v13.2.0` — Actions নিজে APK বানিয়ে Release-এ তুলে দেবে।
 
 এই repo-তে শুধু আমাদের বদলগুলোর প্যাচ (`patches/amar.patch`) আর
 GitHub Actions workflow আছে। Actions আসল Aves সোর্স নামিয়ে প্যাচ লাগিয়ে
