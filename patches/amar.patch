@@ -1257,10 +1257,10 @@ index 0000000..98ddd08
 +}
 diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/UpdateCheck.kt b/android/app/src/main/kotlin/deckers/thibault/aves/UpdateCheck.kt
 new file mode 100644
-index 0000000..d318712
+index 0000000..bedea28
 --- /dev/null
 +++ b/android/app/src/main/kotlin/deckers/thibault/aves/UpdateCheck.kt
-@@ -0,0 +1,340 @@
+@@ -0,0 +1,341 @@
 +package deckers.thibault.aves
 +
 +import android.app.Activity
@@ -1526,7 +1526,8 @@ index 0000000..d318712
 +            if (archive.packageName != activity.packageName) continue
 +            val version = archive.versionName ?: continue
 +            if (!isNewer(version, currentVersion)) continue
-+            if (best == null || isNewer(version, best.second)) best = file to version
++            val currentBest = best
++            if (currentBest == null || isNewer(version, currentBest.second)) best = Pair(file, version)
 +        }
 +        return best
 +    }
