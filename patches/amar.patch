@@ -7522,7 +7522,7 @@ index d0b4654..2579307 100644
      "entryInfoActionEditTitleDescription": "Променете заглавието и описанието",
      "albumTierVaults": "Трезори",
 diff --git a/lib/l10n/app_bn.arb b/lib/l10n/app_bn.arb
-index cda8572..22f4c7e 100644
+index cda8572..11bfcb1 100644
 --- a/lib/l10n/app_bn.arb
 +++ b/lib/l10n/app_bn.arb
 @@ -1,5 +1,5 @@
@@ -7541,6 +7541,125 @@ index cda8572..22f4c7e 100644
    "@appName": {},
    "applyButtonLabel": "প্রয়োগ করুন",
    "@applyButtonLabel": {},
+@@ -48,5 +48,115 @@
+   "sourceStateCataloguing": "তালিকা প্রস্তুত করা হচ্ছে",
+   "@sourceStateCataloguing": {},
+   "sourceStateLoading": "লোড হচ্ছে",
+-  "@sourceStateLoading": {}
+-}
++  "@sourceStateLoading": {},
++  "collectionPageTitle": "সব ছবি",
++  "@collectionPageTitle": {},
++  "albumPageTitle": "অ্যালবাম",
++  "@albumPageTitle": {},
++  "drawerAlbumPage": "অ্যালবাম",
++  "@drawerAlbumPage": {},
++  "drawerAboutButton": "সম্পর্কে",
++  "@drawerAboutButton": {},
++  "drawerSettingsButton": "সেটিংস",
++  "@drawerSettingsButton": {},
++  "settingsPageTitle": "সেটিংস",
++  "@settingsPageTitle": {},
++  "settingsLanguageTile": "ভাষা",
++  "@settingsLanguageTile": {},
++  "settingsLanguagePageTitle": "ভাষা",
++  "@settingsLanguagePageTitle": {},
++  "settingsLanguageSectionTitle": "ভাষা ও ফরম্যাট",
++  "@settingsLanguageSectionTitle": {},
++  "drawerCollectionAll": "সব",
++  "@drawerCollectionAll": {},
++  "drawerCollectionFavourites": "পছন্দের",
++  "@drawerCollectionFavourites": {},
++  "drawerCollectionImages": "ছবি",
++  "@drawerCollectionImages": {},
++  "drawerCollectionVideos": "ভিডিও",
++  "@drawerCollectionVideos": {},
++  "filterFavouriteLabel": "পছন্দের",
++  "@filterFavouriteLabel": {},
++  "filterMimeVideoLabel": "ভিডিও",
++  "@filterMimeVideoLabel": {},
++  "albumCamera": "ক্যামেরা",
++  "@albumCamera": {},
++  "albumDownload": "ডাউনলোড",
++  "@albumDownload": {},
++  "albumScreenshots": "স্ক্রিনশট",
++  "@albumScreenshots": {},
++  "collectionEmptyFavourites": "পছন্দের কিছু নেই",
++  "@collectionEmptyFavourites": {},
++  "collectionEmptyVideos": "ভিডিও নেই",
++  "@collectionEmptyVideos": {},
++  "collectionEmptyImages": "ছবি নেই",
++  "@collectionEmptyImages": {},
++  "searchCollectionFieldHint": "খুঁজো",
++  "@searchCollectionFieldHint": {},
++  "collectionSearchTitlesHintText": "নাম খুঁজো",
++  "@collectionSearchTitlesHintText": {},
++  "entryActionAddFavourite": "পছন্দে যোগ করো",
++  "@entryActionAddFavourite": {},
++  "entryActionRemoveFavourite": "পছন্দ থেকে সরাও",
++  "@entryActionRemoveFavourite": {},
++  "videoActionPlay": "চালাও",
++  "@videoActionPlay": {},
++  "videoActionPause": "থামাও",
++  "@videoActionPause": {},
++  "viewerActionSettings": "সেটিংস",
++  "@viewerActionSettings": {},
++  "aboutPageTitle": "সম্পর্কে",
++  "@aboutPageTitle": {},
++  "settingsDisplaySectionTitle": "ডিসপ্লে",
++  "@settingsDisplaySectionTitle": {},
++  "settingsThemeBrightnessTile": "থিম",
++  "@settingsThemeBrightnessTile": {},
++  "settingsNavigationSectionTitle": "নেভিগেশন",
++  "@settingsNavigationSectionTitle": {},
++  "settingsViewerSectionTitle": "ভিউয়ার",
++  "@settingsViewerSectionTitle": {},
++  "settingsVideoSectionTitle": "ভিডিও",
++  "@settingsVideoSectionTitle": {},
++  "settingsPrivacySectionTitle": "গোপনীয়তা",
++  "@settingsPrivacySectionTitle": {},
++  "settingsAccessibilitySectionTitle": "অ্যাক্সেসিবিলিটি",
++  "@settingsAccessibilitySectionTitle": {},
++  "settingsSystemDefault": "সিস্টেমেরটা",
++  "@settingsSystemDefault": {},
++  "settingsDefault": "ডিফল্ট",
++  "@settingsDefault": {},
++  "settingsEnabled": "চালু",
++  "@settingsEnabled": {},
++  "settingsDisabled": "বন্ধ",
++  "@settingsDisabled": {},
++  "collectionActionCopy": "অ্যালবামে কপি করো",
++  "@collectionActionCopy": {},
++  "collectionActionMove": "অ্যালবামে সরাও",
++  "@collectionActionMove": {},
++  "collectionActionEdit": "এডিট",
++  "@collectionActionEdit": {},
++  "collectionActionRescan": "আবার খুঁজো",
++  "@collectionActionRescan": {},
++  "collectionActionEmptyBin": "ট্র্যাশ খালি করো",
++  "@collectionActionEmptyBin": {},
++  "albumPickPageTitleCopy": "অ্যালবামে কপি করো",
++  "@albumPickPageTitleCopy": {},
++  "albumPickPageTitleMove": "অ্যালবামে সরাও",
++  "@albumPickPageTitleMove": {},
++  "albumPickPageTitlePick": "অ্যালবাম বেছে নাও",
++  "@albumPickPageTitlePick": {},
++  "newAlbumDialogTitle": "নতুন অ্যালবাম",
++  "@newAlbumDialogTitle": {},
++  "newAlbumDialogNameLabel": "অ্যালবামের নাম",
++  "@newAlbumDialogNameLabel": {},
++  "settingsSearchFieldLabel": "সেটিংস খুঁজো",
++  "@settingsSearchFieldLabel": {},
++  "settingsSearchEmpty": "মিলল না",
++  "@settingsSearchEmpty": {},
++  "chipActionCreateAlbum": "অ্যালবাম বানাও",
++  "@chipActionCreateAlbum": {},
++  "chipActionGoToAlbumPage": "অ্যালবামে দেখাও",
++  "@chipActionGoToAlbumPage": {},
++  "chipActionShowCollection": "সবে দেখাও",
++  "@chipActionShowCollection": {}
++}
+\ No newline at end of file
 diff --git a/lib/l10n/app_ca.arb b/lib/l10n/app_ca.arb
 index 852e240..ee42a08 100644
 --- a/lib/l10n/app_ca.arb
@@ -8735,10 +8854,18 @@ index 6fb47a9..2791573 100644
        'Android: ${androidInfo.version.release}, API ${androidInfo.version.sdkInt}, MPC $mpc, build: ${androidInfo.display}',
        'Device: ${androidInfo.manufacturer} ${androidInfo.model}',
 diff --git a/lib/widgets/aves_app.dart b/lib/widgets/aves_app.dart
-index 12e7372..c193207 100644
+index 12e7372..a856cd3 100644
 --- a/lib/widgets/aves_app.dart
 +++ b/lib/widgets/aves_app.dart
-@@ -272,14 +272,16 @@ class _AvesAppState extends State<AvesApp> with WidgetsBindingObserver {
+@@ -76,7 +76,6 @@ class const AvesApp({
+   // `ckb`: add `flutter_ckb_localization` and necessary app localization delegates when ready
+   static final _unsupportedLocales = {
+     'az', // Azerbaijani
+-    'bn', // Bengali
+     'ckb', // Kurdish (Sorani, Central)
+     'he', // Hebrew
+     'hi', // Hindi
+@@ -272,14 +271,16 @@ class _AvesAppState extends State<AvesApp> with WidgetsBindingObserver {
                    : AvesScaffold(
                        body: snapshot.hasError ? _buildError(snapshot.error!) : const SizedBox(),
                      );
@@ -10681,6 +10808,18 @@ index 7d441ec..f1d5157 100644
 +    );
 +  }
 +}
+diff --git a/lib/widgets/settings/language/locales.dart b/lib/widgets/settings/language/locales.dart
+index 4c98caf..92c9e20 100644
+--- a/lib/widgets/settings/language/locales.dart
++++ b/lib/widgets/settings/language/locales.dart
+@@ -23,6 +23,7 @@ class const KnownLocale({
+     KnownLocale(bcp47: 'ar', endonym: 'العربية', supportLetterSpacing: false),
+     KnownLocale(bcp47: 'be', endonym: 'Беларуская мова'),
+     KnownLocale(bcp47: 'bg', endonym: 'Български'),
++    KnownLocale(bcp47: 'bn', endonym: 'বাংলা', supportLetterSpacing: false),
+     KnownLocale(bcp47: 'ca', endonym: 'Català'),
+     KnownLocale(bcp47: 'cs', endonym: 'Čeština'),
+     KnownLocale(bcp47: 'da', endonym: 'Dansk'),
 diff --git a/lib/widgets/settings/screenshot_guard/screenshot_guard.dart b/lib/widgets/settings/screenshot_guard/screenshot_guard.dart
 new file mode 100644
 index 0000000..0798e8c
