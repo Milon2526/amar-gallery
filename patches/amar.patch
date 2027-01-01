@@ -1810,17 +1810,19 @@ index 0000000..ac586dc
 +}
 diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/AmarTools.kt b/android/app/src/main/kotlin/deckers/thibault/aves/AmarTools.kt
 new file mode 100644
-index 0000000..02d14d3
+index 0000000..5c60c11
 --- /dev/null
 +++ b/android/app/src/main/kotlin/deckers/thibault/aves/AmarTools.kt
-@@ -0,0 +1,461 @@
+@@ -0,0 +1,488 @@
 +package deckers.thibault.aves
 +
 +import android.app.Activity
 +import android.content.ContentUris
 +import android.content.ContentValues
 +import android.content.Intent
++import android.graphics.Bitmap
 +import android.graphics.BitmapFactory
++import android.util.Size
 +import android.graphics.Paint
 +import android.graphics.RectF
 +import android.graphics.pdf.PdfDocument
@@ -1839,6 +1841,7 @@ index 0000000..02d14d3
 +import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 +import io.flutter.plugin.common.MethodCall
 +import io.flutter.plugin.common.MethodChannel
++import java.io.ByteArrayOutputStream
 +import java.io.File
 +import java.nio.ByteBuffer
 +
@@ -1883,6 +1886,30 @@ index 0000000..02d14d3
 +                    activity.runOnUiThread { result.success(groups) }
 +                } catch (e: Exception) {
 +                    activity.runOnUiThread { result.error("dup_failed", e.message, null) }
++                }
++            }.start()
++            "thumbnail" -> Thread {
++                // small JPEG preview so the duplicate list shows the photo
++                // itself next to each file name
++                try {
++                    val uri = Uri.parse(call.argument<String>("uri") ?: "")
++                    val bitmap = if (Build.VERSION.SDK_INT >= 29) {
++                        activity.contentResolver.loadThumbnail(uri, Size(192, 192), null)
++                    } else {
++                        activity.contentResolver.openInputStream(uri)?.use { input ->
++                            val options = BitmapFactory.Options().apply { inSampleSize = 8 }
++                            BitmapFactory.decodeStream(input, null, options)
++                        }
++                    }
++                    val bytes = bitmap?.let {
++                        ByteArrayOutputStream().use { out ->
++                            it.compress(Bitmap.CompressFormat.JPEG, 80, out)
++                            out.toByteArray()
++                        }
++                    }
++                    activity.runOnUiThread { result.success(bytes) }
++                } catch (e: Exception) {
++                    activity.runOnUiThread { result.success(null) }
 +                }
 +            }.start()
 +            "trashUris" -> {
@@ -11164,13 +11191,14 @@ index 0000000..9efff2f
 +}
 diff --git a/lib/widgets/tools/amar_tools.dart b/lib/widgets/tools/amar_tools.dart
 new file mode 100644
-index 0000000..c67af52
+index 0000000..ed18b79
 --- /dev/null
 +++ b/lib/widgets/tools/amar_tools.dart
-@@ -0,0 +1,797 @@
+@@ -0,0 +1,837 @@
 +import 'dart:async';
 +import 'dart:io';
 +import 'dart:math' as math;
++import 'dart:typed_data';
 +import 'dart:ui' as ui;
 +
 +import 'package:flutter/services.dart';
@@ -11497,6 +11525,14 @@ index 0000000..c67af52
 +  bool _loading = true;
 +  List<Map<dynamic, dynamic>> _items = [];
 +  final Set<String> _selected = {};
++  final Map<String, Future<Uint8List?>> _thumbnails = {};
++
++  Future<Uint8List?> _thumbnail(String uri) {
++    return _thumbnails.putIfAbsent(
++      uri,
++      () => _channel.invokeMethod<Uint8List>('thumbnail', {'uri': uri}),
++    );
++  }
 +
 +  @override
 +  void initState() {
@@ -11560,17 +11596,48 @@ index 0000000..c67af52
 +                          final item = _items[i];
 +                          final uri = item['uri'] as String;
 +                          final size = (item['size'] as num).toInt();
-+                          return CheckboxListTile(
-+                            value: _selected.contains(uri),
-+                            onChanged: (v) => setState(() {
-+                              if (v == true) {
-+                                _selected.add(uri);
-+                              } else {
-+                                _selected.remove(uri);
-+                              }
-+                            }),
++                          final checked = _selected.contains(uri);
++                          void toggle(bool? v) => setState(() {
++                                if (v == true) {
++                                  _selected.add(uri);
++                                } else {
++                                  _selected.remove(uri);
++                                }
++                              });
++                          return ListTile(
++                            onTap: () => toggle(!checked),
++                            // photo preview next to the name, so the user
++                            // can see which picture is duplicated
++                            leading: ClipRRect(
++                              borderRadius: BorderRadius.circular(8),
++                              child: FutureBuilder<Uint8List?>(
++                                future: _thumbnail(uri),
++                                builder: (context, snapshot) {
++                                  final bytes = snapshot.data;
++                                  if (bytes == null) {
++                                    return Container(
++                                      width: 56,
++                                      height: 56,
++                                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
++                                      child: const Icon(Icons.image_outlined),
++                                    );
++                                  }
++                                  return Image.memory(
++                                    bytes,
++                                    width: 56,
++                                    height: 56,
++                                    fit: BoxFit.cover,
++                                    gaplessPlayback: true,
++                                  );
++                                },
++                              ),
++                            ),
 +                            title: Text(item['name'] as String? ?? ''),
 +                            subtitle: Text(_sizeText(size)),
++                            trailing: Checkbox(
++                              value: checked,
++                              onChanged: toggle,
++                            ),
 +                          );
 +                        },
 +                      ),
