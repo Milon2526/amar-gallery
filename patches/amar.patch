@@ -20,6 +20,17 @@ index fa86f05..5d7da29 100644
          }
      }
  
+diff --git a/android/app/src/debug/res/values/strings.xml b/android/app/src/debug/res/values/strings.xml
+index e5c92d3..d3e1db4 100644
+--- a/android/app/src/debug/res/values/strings.xml
++++ b/android/app/src/debug/res/values/strings.xml
+@@ -1,4 +1,4 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves [Debug]</string>
++    <string name="app_name">Amar Gallery</string>
+ </resources>
+\ No newline at end of file
 diff --git a/android/app/src/libre/res/values/strings.xml b/android/app/src/libre/res/values/strings.xml
 index b451c08..d3e1db4 100644
 --- a/android/app/src/libre/res/values/strings.xml
@@ -28,6 +39,28 @@ index b451c08..d3e1db4 100644
  <?xml version="1.0" encoding="utf-8"?>
  <resources>
 -    <string name="app_name">Aves Libre</string>
++    <string name="app_name">Amar Gallery</string>
+ </resources>
+\ No newline at end of file
+diff --git a/android/app/src/libreDebug/res/values/strings.xml b/android/app/src/libreDebug/res/values/strings.xml
+index 4c84517..d3e1db4 100644
+--- a/android/app/src/libreDebug/res/values/strings.xml
++++ b/android/app/src/libreDebug/res/values/strings.xml
+@@ -1,4 +1,4 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves Libre [Debug]</string>
++    <string name="app_name">Amar Gallery</string>
+ </resources>
+\ No newline at end of file
+diff --git a/android/app/src/libreProfile/res/values/strings.xml b/android/app/src/libreProfile/res/values/strings.xml
+index 2918b24..d3e1db4 100644
+--- a/android/app/src/libreProfile/res/values/strings.xml
++++ b/android/app/src/libreProfile/res/values/strings.xml
+@@ -1,4 +1,4 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves Libre [Profile]</string>
 +    <string name="app_name">Amar Gallery</string>
  </resources>
 \ No newline at end of file
@@ -5652,6 +5685,446 @@ zZq;)zW-x7dJFQ_di=Ex?R^T`}!gi4vGeqg+yqeOz#7TQQLU8*++!9f7InHifOj9Np
 zfd@O*)B;X~Xy=FqV+>Q8rwQH#HKrNB#UkMlr**P(taZkSRMQ3{;!p&hmhdj#?f(N@
 W;(?*JsqFp$0000<MNUMnLSTaQOwq6a
 
+diff --git a/android/app/src/main/res/values-ar/strings.xml b/android/app/src/main/res/values-ar/strings.xml
+index 478e4f4..43aabde 100644
+--- a/android/app/src/main/res/values-ar/strings.xml
++++ b/android/app/src/main/res/values-ar/strings.xml
+@@ -7,6 +7,6 @@
+     <string name="analysis_channel_name">فحص الوسائط</string>
+     <string name="analysis_notification_default_title">يتم فحص الوسائط</string>
+     <string name="analysis_notification_action_stop">إيقاف</string>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="map_shortcut_short_label">خريطة</string>
+ </resources>
+\ No newline at end of file
+diff --git a/android/app/src/main/res/values-az/strings.xml b/android/app/src/main/res/values-az/strings.xml
+index 31f1b1c..40490ce 100644
+--- a/android/app/src/main/res/values-az/strings.xml
++++ b/android/app/src/main/res/values-az/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Şəkil Çərçivəsi</string>
+     <string name="wallpaper">Divar kağızı</string>
+     <string name="map_shortcut_short_label">Xəritə</string>
+diff --git a/android/app/src/main/res/values-b+zxx+Shaw/strings.xml b/android/app/src/main/res/values-b+zxx+Shaw/strings.xml
+index f7bb920..bb4159d 100644
+--- a/android/app/src/main/res/values-b+zxx+Shaw/strings.xml
++++ b/android/app/src/main/res/values-b+zxx+Shaw/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">𐑱𐑝𐑰𐑟</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">𐑓𐑴𐑑𐑴 𐑓𐑮𐑱𐑥</string>
+     <string name="wallpaper">𐑢𐑷𐑤𐑐𐑱𐑐𐑼</string>
+     <string name="map_shortcut_short_label">𐑥𐑨𐑐</string>
+diff --git a/android/app/src/main/res/values-be/strings.xml b/android/app/src/main/res/values-be/strings.xml
+index cf307df..5501a59 100644
+--- a/android/app/src/main/res/values-be/strings.xml
++++ b/android/app/src/main/res/values-be/strings.xml
+@@ -4,7 +4,7 @@
+     <string name="videos_shortcut_short_label">Відэа</string>
+     <string name="wallpaper">Шпалеры</string>
+     <string name="analysis_notification_default_title">Сканаванне носьбітаў</string>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Фотарамка</string>
+     <string name="search_shortcut_short_label">Пошук</string>
+     <string name="analysis_notification_action_stop">Стоп</string>
+diff --git a/android/app/src/main/res/values-bg/strings.xml b/android/app/src/main/res/values-bg/strings.xml
+index d33ecff..e22824f 100644
+--- a/android/app/src/main/res/values-bg/strings.xml
++++ b/android/app/src/main/res/values-bg/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Фоторамка</string>
+     <string name="wallpaper">Тапет</string>
+     <string name="map_shortcut_short_label">Карта</string>
+diff --git a/android/app/src/main/res/values-bn/strings.xml b/android/app/src/main/res/values-bn/strings.xml
+index 936f4ce..b1d799b 100644
+--- a/android/app/src/main/res/values-bn/strings.xml
++++ b/android/app/src/main/res/values-bn/strings.xml
+@@ -6,6 +6,6 @@
+     <string name="analysis_notification_default_title">মিডিয়া সন্ধান চলছে</string>
+     <string name="analysis_channel_name">মিডিয়া সন্ধান</string>
+     <string name="analysis_notification_action_stop">থামান</string>
+-    <string name="app_name">আভেস</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">ছবির ফ্রেম</string>
+ </resources>
+\ No newline at end of file
+diff --git a/android/app/src/main/res/values-ca/strings.xml b/android/app/src/main/res/values-ca/strings.xml
+index 1146f3a..ab87d93 100644
+--- a/android/app/src/main/res/values-ca/strings.xml
++++ b/android/app/src/main/res/values-ca/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Marc de foto</string>
+     <string name="wallpaper">Fons de pantalla</string>
+     <string name="search_shortcut_short_label">Buscar</string>
+diff --git a/android/app/src/main/res/values-ckb/strings.xml b/android/app/src/main/res/values-ckb/strings.xml
+index 65b05be..a892931 100644
+--- a/android/app/src/main/res/values-ckb/strings.xml
++++ b/android/app/src/main/res/values-ckb/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">ئاڤێس</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">قەراغی وێنە</string>
+     <string name="wallpaper">پاشبنەما</string>
+     <string name="search_shortcut_short_label">گەڕان</string>
+diff --git a/android/app/src/main/res/values-cs/strings.xml b/android/app/src/main/res/values-cs/strings.xml
+index af729a9..1bfb522 100644
+--- a/android/app/src/main/res/values-cs/strings.xml
++++ b/android/app/src/main/res/values-cs/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="wallpaper">Tapeta</string>
+     <string name="search_shortcut_short_label">Hledat</string>
+     <string name="videos_shortcut_short_label">Videa</string>
+diff --git a/android/app/src/main/res/values-da/strings.xml b/android/app/src/main/res/values-da/strings.xml
+index f475147..d3cf91f 100644
+--- a/android/app/src/main/res/values-da/strings.xml
++++ b/android/app/src/main/res/values-da/strings.xml
+@@ -6,7 +6,7 @@
+     <string name="analysis_channel_name">Mediescanning</string>
+     <string name="analysis_notification_default_title">Scanner medier</string>
+     <string name="analysis_notification_action_stop">Stop</string>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="search_shortcut_short_label">Søg</string>
+     <string name="map_shortcut_short_label">Kort</string>
+ </resources>
+\ No newline at end of file
+diff --git a/android/app/src/main/res/values-de/strings.xml b/android/app/src/main/res/values-de/strings.xml
+index 2c7396d..29422c8 100644
+--- a/android/app/src/main/res/values-de/strings.xml
++++ b/android/app/src/main/res/values-de/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Bilderrahmen</string>
+     <string name="wallpaper">Hintergrundbild</string>
+     <string name="search_shortcut_short_label">Suche</string>
+diff --git a/android/app/src/main/res/values-el/strings.xml b/android/app/src/main/res/values-el/strings.xml
+index 77d0d3a..c3a1225 100644
+--- a/android/app/src/main/res/values-el/strings.xml
++++ b/android/app/src/main/res/values-el/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Κορνίζα</string>
+     <string name="wallpaper">Ταπετσαρία</string>
+     <string name="search_shortcut_short_label">Αναζήτηση</string>
+diff --git a/android/app/src/main/res/values-es/strings.xml b/android/app/src/main/res/values-es/strings.xml
+index 6cc0b28..7645392 100644
+--- a/android/app/src/main/res/values-es/strings.xml
++++ b/android/app/src/main/res/values-es/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Marco de foto</string>
+     <string name="wallpaper">Fondo de pantalla</string>
+     <string name="search_shortcut_short_label">Buscar</string>
+diff --git a/android/app/src/main/res/values-et/strings.xml b/android/app/src/main/res/values-et/strings.xml
+index b596c8b..4111e6c 100644
+--- a/android/app/src/main/res/values-et/strings.xml
++++ b/android/app/src/main/res/values-et/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Fotoraam</string>
+     <string name="wallpaper">Taustapilt</string>
+     <string name="map_shortcut_short_label">Kaart</string>
+diff --git a/android/app/src/main/res/values-eu/strings.xml b/android/app/src/main/res/values-eu/strings.xml
+index c8e57d8..d1470e1 100644
+--- a/android/app/src/main/res/values-eu/strings.xml
++++ b/android/app/src/main/res/values-eu/strings.xml
+@@ -7,6 +7,6 @@
+     <string name="analysis_channel_name">Media eskaneatu</string>
+     <string name="analysis_notification_action_stop">Gelditu</string>
+     <string name="analysis_notification_default_title">Media eskaneatzen</string>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="map_shortcut_short_label">Mapa</string>
+ </resources>
+\ No newline at end of file
+diff --git a/android/app/src/main/res/values-fa/strings.xml b/android/app/src/main/res/values-fa/strings.xml
+index add0f25..b806c80 100644
+--- a/android/app/src/main/res/values-fa/strings.xml
++++ b/android/app/src/main/res/values-fa/strings.xml
+@@ -7,6 +7,6 @@
+     <string name="analysis_notification_default_title">در حال کنکاش رسانه‌ها</string>
+     <string name="analysis_notification_action_stop">توقف</string>
+     <string name="app_widget_label">قاب عکس</string>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="map_shortcut_short_label">نقشه</string>
+ </resources>
+diff --git a/android/app/src/main/res/values-fi/strings.xml b/android/app/src/main/res/values-fi/strings.xml
+index 9d7d1f8..ed68efa 100644
+--- a/android/app/src/main/res/values-fi/strings.xml
++++ b/android/app/src/main/res/values-fi/strings.xml
+@@ -5,7 +5,7 @@
+     <string name="analysis_notification_default_title">Mediaa skannataan</string>
+     <string name="videos_shortcut_short_label">Videot</string>
+     <string name="wallpaper">Taustakuva</string>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="analysis_channel_name">Median skannaus</string>
+     <string name="search_shortcut_short_label">Hae</string>
+     <string name="map_shortcut_short_label">Kartta</string>
+diff --git a/android/app/src/main/res/values-fr/strings.xml b/android/app/src/main/res/values-fr/strings.xml
+index 159a984..847c45a 100644
+--- a/android/app/src/main/res/values-fr/strings.xml
++++ b/android/app/src/main/res/values-fr/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Cadre photo</string>
+     <string name="wallpaper">Fond d’écran</string>
+     <string name="search_shortcut_short_label">Recherche</string>
+diff --git a/android/app/src/main/res/values-gl/strings.xml b/android/app/src/main/res/values-gl/strings.xml
+index a90ab7c..109087b 100644
+--- a/android/app/src/main/res/values-gl/strings.xml
++++ b/android/app/src/main/res/values-gl/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Marco de fotos</string>
+     <string name="wallpaper">Fondo da pantalla</string>
+     <string name="search_shortcut_short_label">Procura</string>
+diff --git a/android/app/src/main/res/values-hi/strings.xml b/android/app/src/main/res/values-hi/strings.xml
+index 9b6676a..f3f47ea 100644
+--- a/android/app/src/main/res/values-hi/strings.xml
++++ b/android/app/src/main/res/values-hi/strings.xml
+@@ -6,7 +6,7 @@
+     <string name="wallpaper">वॉलपेपर</string>
+     <string name="search_shortcut_short_label">खोजें</string>
+     <string name="analysis_channel_name">मीडिया जाँचे</string>
+-    <string name="app_name">ऐवीज</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="videos_shortcut_short_label">वीडियो</string>
+     <string name="map_shortcut_short_label">मैप</string>
+ </resources>
+\ No newline at end of file
+diff --git a/android/app/src/main/res/values-hr/strings.xml b/android/app/src/main/res/values-hr/strings.xml
+index e7dd2ff..5850036 100644
+--- a/android/app/src/main/res/values-hr/strings.xml
++++ b/android/app/src/main/res/values-hr/strings.xml
+@@ -8,5 +8,5 @@
+     <string name="analysis_channel_name">Skeniranje medija</string>
+     <string name="analysis_notification_default_title">Skeniram medije</string>
+     <string name="analysis_notification_action_stop">Stop</string>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+ </resources>
+diff --git a/android/app/src/main/res/values-hu/strings.xml b/android/app/src/main/res/values-hu/strings.xml
+index a8da148..2ae25bd 100644
+--- a/android/app/src/main/res/values-hu/strings.xml
++++ b/android/app/src/main/res/values-hu/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="wallpaper">Háttérkép</string>
+     <string name="search_shortcut_short_label">Keresés</string>
+     <string name="videos_shortcut_short_label">Videók</string>
+diff --git a/android/app/src/main/res/values-id/strings.xml b/android/app/src/main/res/values-id/strings.xml
+index 13708b5..765b94c 100644
+--- a/android/app/src/main/res/values-id/strings.xml
++++ b/android/app/src/main/res/values-id/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Bingkai Foto</string>
+     <string name="wallpaper">Wallpaper</string>
+     <string name="search_shortcut_short_label">Cari</string>
+diff --git a/android/app/src/main/res/values-is/strings.xml b/android/app/src/main/res/values-is/strings.xml
+index d188a9d..c02b075 100644
+--- a/android/app/src/main/res/values-is/strings.xml
++++ b/android/app/src/main/res/values-is/strings.xml
+@@ -5,7 +5,7 @@
+     <string name="analysis_notification_default_title">Skanna myndefni</string>
+     <string name="videos_shortcut_short_label">Myndskeið</string>
+     <string name="wallpaper">Bakgrunnur</string>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="analysis_channel_name">Skönnun myndefnis</string>
+     <string name="search_shortcut_short_label">Leita</string>
+     <string name="map_shortcut_short_label">Landakort</string>
+diff --git a/android/app/src/main/res/values-it/strings.xml b/android/app/src/main/res/values-it/strings.xml
+index 519f158..0500a13 100644
+--- a/android/app/src/main/res/values-it/strings.xml
++++ b/android/app/src/main/res/values-it/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Cornice foto</string>
+     <string name="wallpaper">Sfondo</string>
+     <string name="search_shortcut_short_label">Ricerca</string>
+diff --git a/android/app/src/main/res/values-iw/strings.xml b/android/app/src/main/res/values-iw/strings.xml
+index fc8b10d..68fd382 100644
+--- a/android/app/src/main/res/values-iw/strings.xml
++++ b/android/app/src/main/res/values-iw/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">מסגרת תמונה</string>
+     <string name="wallpaper">טפט</string>
+     <string name="search_shortcut_short_label">חיפוש</string>
+diff --git a/android/app/src/main/res/values-ja/strings.xml b/android/app/src/main/res/values-ja/strings.xml
+index cf16df9..1eb3df3 100644
+--- a/android/app/src/main/res/values-ja/strings.xml
++++ b/android/app/src/main/res/values-ja/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">フォトフレーム</string>
+     <string name="wallpaper">壁紙</string>
+     <string name="search_shortcut_short_label">検索</string>
+diff --git a/android/app/src/main/res/values-kmr/strings.xml b/android/app/src/main/res/values-kmr/strings.xml
+index 9a01a25..b199a25 100644
+--- a/android/app/src/main/res/values-kmr/strings.xml
++++ b/android/app/src/main/res/values-kmr/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Çarçoveya wêneyê</string>
+     <string name="wallpaper">Paşrû</string>
+     <string name="map_shortcut_short_label">Nexşe</string>
+diff --git a/android/app/src/main/res/values-kn/strings.xml b/android/app/src/main/res/values-kn/strings.xml
+index c4900bd..4f59ab0 100644
+--- a/android/app/src/main/res/values-kn/strings.xml
++++ b/android/app/src/main/res/values-kn/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">ಎವೀಸ್</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">ಫೋಟೋ ಫ್ರೇಮ್</string>
+     <string name="wallpaper">ವಾಲ್ಪೇಪರ್</string>
+     <string name="videos_shortcut_short_label">ವೀಡಿಯೊಗಳು</string>
+diff --git a/android/app/src/main/res/values-ko/strings.xml b/android/app/src/main/res/values-ko/strings.xml
+index 207fcda..af17fa8 100644
+--- a/android/app/src/main/res/values-ko/strings.xml
++++ b/android/app/src/main/res/values-ko/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">아베스</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">사진 액자</string>
+     <string name="wallpaper">배경화면</string>
+     <string name="search_shortcut_short_label">검색</string>
+diff --git a/android/app/src/main/res/values-lo/strings.xml b/android/app/src/main/res/values-lo/strings.xml
+index 5f319c2..e6e46e0 100644
+--- a/android/app/src/main/res/values-lo/strings.xml
++++ b/android/app/src/main/res/values-lo/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">ຂອບຮູບ</string>
+     <string name="wallpaper">ຮູບພື້ນຫຼັງ</string>
+     <string name="map_shortcut_short_label">ແຜນທີ່</string>
+diff --git a/android/app/src/main/res/values-lt/strings.xml b/android/app/src/main/res/values-lt/strings.xml
+index c8c6027..2742e0b 100644
+--- a/android/app/src/main/res/values-lt/strings.xml
++++ b/android/app/src/main/res/values-lt/strings.xml
+@@ -2,7 +2,7 @@
+ <resources>
+     <string name="wallpaper">Ekrano paveikslėlis</string>
+     <string name="videos_shortcut_short_label">Vaizdo įrašai</string>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Nuotraukų rėmelis</string>
+     <string name="analysis_channel_name">Medijos nuskaitymas</string>
+     <string name="search_shortcut_short_label">Paieška</string>
+diff --git a/android/app/src/main/res/values-ml/strings.xml b/android/app/src/main/res/values-ml/strings.xml
+index 3bdd97f..7b368b7 100644
+--- a/android/app/src/main/res/values-ml/strings.xml
++++ b/android/app/src/main/res/values-ml/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">എവ്സ്</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="wallpaper">ചുമർ ചിത്രം</string>
+     <string name="search_shortcut_short_label">തിരയുക</string>
+     <string name="videos_shortcut_short_label">വീഡിയോകൾ</string>
+diff --git a/android/app/src/main/res/values-my/strings.xml b/android/app/src/main/res/values-my/strings.xml
+index ae4237c..7237097 100644
+--- a/android/app/src/main/res/values-my/strings.xml
++++ b/android/app/src/main/res/values-my/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">ရုပ်ပုံဘောင်</string>
+     <string name="wallpaper">နောက်ခံ ရုပ်ပုံ</string>
+     <string name="analysis_channel_name">မီဒီယာ စကင်</string>
+diff --git a/android/app/src/main/res/values-nb-rNO/strings.xml b/android/app/src/main/res/values-nb-rNO/strings.xml
+index fd061b6..1a79a6c 100644
+--- a/android/app/src/main/res/values-nb-rNO/strings.xml
++++ b/android/app/src/main/res/values-nb-rNO/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="videos_shortcut_short_label">Videoer</string>
+     <string name="analysis_channel_name">Mediaskanning</string>
+     <string name="analysis_notification_default_title">Skanning av media</string>
+diff --git a/android/app/src/main/res/values-ne/strings.xml b/android/app/src/main/res/values-ne/strings.xml
+index 6dc61ac..c6671b7 100644
+--- a/android/app/src/main/res/values-ne/strings.xml
++++ b/android/app/src/main/res/values-ne/strings.xml
+@@ -1,4 +1,4 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">एभस</string>
++    <string name="app_name">Amar Gallery</string>
+ </resources>
 diff --git a/android/app/src/main/res/values-night/styles.xml b/android/app/src/main/res/values-night/styles.xml
 index 798f87a..981b9dc 100644
 --- a/android/app/src/main/res/values-night/styles.xml
@@ -5665,6 +6138,241 @@ index 798f87a..981b9dc 100644
  
          <!-- API28+, draws next to the notch in fullscreen -->
          <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="28">shortEdges</item>
+diff --git a/android/app/src/main/res/values-nl/strings.xml b/android/app/src/main/res/values-nl/strings.xml
+index 103f471..7ebc4c6 100644
+--- a/android/app/src/main/res/values-nl/strings.xml
++++ b/android/app/src/main/res/values-nl/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Fotolijst</string>
+     <string name="wallpaper">Achtergrond</string>
+     <string name="search_shortcut_short_label">Zoeken</string>
+diff --git a/android/app/src/main/res/values-nn/strings.xml b/android/app/src/main/res/values-nn/strings.xml
+index 615c9eb..677c5d8 100644
+--- a/android/app/src/main/res/values-nn/strings.xml
++++ b/android/app/src/main/res/values-nn/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Bileteramme</string>
+     <string name="wallpaper">Bakgrunnsbilete</string>
+     <string name="search_shortcut_short_label">Søk</string>
+diff --git a/android/app/src/main/res/values-pl/strings.xml b/android/app/src/main/res/values-pl/strings.xml
+index 1cc7a69..5890fcd 100644
+--- a/android/app/src/main/res/values-pl/strings.xml
++++ b/android/app/src/main/res/values-pl/strings.xml
+@@ -6,7 +6,7 @@
+     <string name="analysis_channel_name">Przeskanuj multimedia</string>
+     <string name="analysis_notification_default_title">Skanowanie multimediów</string>
+     <string name="analysis_notification_action_stop">Zatrzymaj</string>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="wallpaper">Tapeta</string>
+     <string name="map_shortcut_short_label">Mapa</string>
+ </resources>
+\ No newline at end of file
+diff --git a/android/app/src/main/res/values-pt/strings.xml b/android/app/src/main/res/values-pt/strings.xml
+index a793c01..650b68a 100644
+--- a/android/app/src/main/res/values-pt/strings.xml
++++ b/android/app/src/main/res/values-pt/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Porta-retratos</string>
+     <string name="wallpaper">Papel de parede</string>
+     <string name="search_shortcut_short_label">Procurar</string>
+diff --git a/android/app/src/main/res/values-ro/strings.xml b/android/app/src/main/res/values-ro/strings.xml
+index 7334d4c..3fda2e4 100644
+--- a/android/app/src/main/res/values-ro/strings.xml
++++ b/android/app/src/main/res/values-ro/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Rama foto</string>
+     <string name="wallpaper">Tapet</string>
+     <string name="videos_shortcut_short_label">Videoclipuri</string>
+diff --git a/android/app/src/main/res/values-ru/strings.xml b/android/app/src/main/res/values-ru/strings.xml
+index ca3cde8..28eba49 100644
+--- a/android/app/src/main/res/values-ru/strings.xml
++++ b/android/app/src/main/res/values-ru/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Фоторамка</string>
+     <string name="wallpaper">Обои</string>
+     <string name="search_shortcut_short_label">Поиск</string>
+diff --git a/android/app/src/main/res/values-sat/strings.xml b/android/app/src/main/res/values-sat/strings.xml
+index 5383771..85ed760 100644
+--- a/android/app/src/main/res/values-sat/strings.xml
++++ b/android/app/src/main/res/values-sat/strings.xml
+@@ -1,5 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">ᱮᱣᱥ</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">ᱪᱤᱛᱟᱹᱨ ᱯᱷᱨᱮᱢ</string>
+ </resources>
+\ No newline at end of file
+diff --git a/android/app/src/main/res/values-sk/strings.xml b/android/app/src/main/res/values-sk/strings.xml
+index a6c5056..13284c9 100644
+--- a/android/app/src/main/res/values-sk/strings.xml
++++ b/android/app/src/main/res/values-sk/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+     <string name="search_shortcut_short_label">Hľadať</string>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Rám fotky</string>
+     <string name="wallpaper">Tapeta</string>
+     <string name="videos_shortcut_short_label">Videá</string>
+diff --git a/android/app/src/main/res/values-sl/strings.xml b/android/app/src/main/res/values-sl/strings.xml
+index 0951d4b..31aaf42 100644
+--- a/android/app/src/main/res/values-sl/strings.xml
++++ b/android/app/src/main/res/values-sl/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+     <string name="app_widget_label">Okvir za sliko</string>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="videos_shortcut_short_label">Videoposnetki</string>
+     <string name="wallpaper">Ozadje</string>
+     <string name="search_shortcut_short_label">Iskanje</string>
+diff --git a/android/app/src/main/res/values-sr/strings.xml b/android/app/src/main/res/values-sr/strings.xml
+index b03879d..de43093 100644
+--- a/android/app/src/main/res/values-sr/strings.xml
++++ b/android/app/src/main/res/values-sr/strings.xml
+@@ -6,6 +6,6 @@
+     <string name="analysis_channel_name">Pretraga medija</string>
+     <string name="analysis_notification_default_title">Skeniranje medija</string>
+     <string name="analysis_notification_action_stop">Stop</string>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="search_shortcut_short_label">Pretraga</string>
+ </resources>
+\ No newline at end of file
+diff --git a/android/app/src/main/res/values-sv/strings.xml b/android/app/src/main/res/values-sv/strings.xml
+index fb447ef..10fd6a7 100644
+--- a/android/app/src/main/res/values-sv/strings.xml
++++ b/android/app/src/main/res/values-sv/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Fotoram</string>
+     <string name="wallpaper">Bakgrund</string>
+     <string name="videos_shortcut_short_label">Videor</string>
+diff --git a/android/app/src/main/res/values-ta/strings.xml b/android/app/src/main/res/values-ta/strings.xml
+index ca82090..ede61f3 100644
+--- a/android/app/src/main/res/values-ta/strings.xml
++++ b/android/app/src/main/res/values-ta/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">ஏவ்ச்</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">புகைப்பட சட்டகம்</string>
+     <string name="wallpaper">வால்பேப்பர்</string>
+     <string name="map_shortcut_short_label">வரைபடம்</string>
+diff --git a/android/app/src/main/res/values-th/strings.xml b/android/app/src/main/res/values-th/strings.xml
+index c4b9f04..cce6502 100644
+--- a/android/app/src/main/res/values-th/strings.xml
++++ b/android/app/src/main/res/values-th/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">กรอบรูป</string>
+     <string name="wallpaper">ภาพพื้นหลัง</string>
+     <string name="search_shortcut_short_label">ค้นหา</string>
+diff --git a/android/app/src/main/res/values-tr/strings.xml b/android/app/src/main/res/values-tr/strings.xml
+index c115ff9..dec97e0 100644
+--- a/android/app/src/main/res/values-tr/strings.xml
++++ b/android/app/src/main/res/values-tr/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">Fotoğraf Çerçevesi</string>
+     <string name="wallpaper">Duvar kağıdı</string>
+     <string name="search_shortcut_short_label">Arama</string>
+diff --git a/android/app/src/main/res/values-uk/strings.xml b/android/app/src/main/res/values-uk/strings.xml
+index 60717a3..08527d2 100644
+--- a/android/app/src/main/res/values-uk/strings.xml
++++ b/android/app/src/main/res/values-uk/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="wallpaper">Шпалери</string>
+     <string name="search_shortcut_short_label">Пошук</string>
+     <string name="videos_shortcut_short_label">Відео</string>
+diff --git a/android/app/src/main/res/values-ur/strings.xml b/android/app/src/main/res/values-ur/strings.xml
+index f487486..a538f54 100644
+--- a/android/app/src/main/res/values-ur/strings.xml
++++ b/android/app/src/main/res/values-ur/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">تصویر کا فریم</string>
+     <string name="wallpaper">وال پیپر</string>
+     <string name="map_shortcut_short_label">نقشه</string>
+diff --git a/android/app/src/main/res/values-vi/strings.xml b/android/app/src/main/res/values-vi/strings.xml
+index 96db6a4..d2df89e 100644
+--- a/android/app/src/main/res/values-vi/strings.xml
++++ b/android/app/src/main/res/values-vi/strings.xml
+@@ -5,7 +5,7 @@
+     <string name="analysis_notification_default_title">Đang quét phương tiện</string>
+     <string name="videos_shortcut_short_label">Video</string>
+     <string name="wallpaper">Hình nền</string>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="analysis_channel_name">Quét phương tiện</string>
+     <string name="search_shortcut_short_label">Tìm kiếm</string>
+     <string name="map_shortcut_short_label">Bản đồ</string>
+diff --git a/android/app/src/main/res/values-zh-rTW/strings.xml b/android/app/src/main/res/values-zh-rTW/strings.xml
+index bf3e0c4..5c81cc2 100644
+--- a/android/app/src/main/res/values-zh-rTW/strings.xml
++++ b/android/app/src/main/res/values-zh-rTW/strings.xml
+@@ -3,7 +3,7 @@
+     <string name="videos_shortcut_short_label">影片</string>
+     <string name="wallpaper">桌布</string>
+     <string name="analysis_notification_default_title">掃描媒體中</string>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">相框</string>
+     <string name="search_shortcut_short_label">搜尋</string>
+     <string name="analysis_channel_name">媒體掃描</string>
+diff --git a/android/app/src/main/res/values-zh/strings.xml b/android/app/src/main/res/values-zh/strings.xml
+index 70b8d1c..563951c 100644
+--- a/android/app/src/main/res/values-zh/strings.xml
++++ b/android/app/src/main/res/values-zh/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves</string>
++    <string name="app_name">Amar Gallery</string>
+     <string name="app_widget_label">相框</string>
+     <string name="wallpaper">壁纸</string>
+     <string name="search_shortcut_short_label">搜索</string>
 diff --git a/android/app/src/main/res/values/colors.xml b/android/app/src/main/res/values/colors.xml
 index 8c34775..72a3c01 100644
 --- a/android/app/src/main/res/values/colors.xml
@@ -5702,6 +6410,17 @@ index a55d4f7..0e7797b 100644
  
          <!-- API28+, draws next to the notch in fullscreen -->
          <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="28">shortEdges</item>
+diff --git a/android/app/src/profile/res/values/strings.xml b/android/app/src/profile/res/values/strings.xml
+index 2190231..d3e1db4 100644
+--- a/android/app/src/profile/res/values/strings.xml
++++ b/android/app/src/profile/res/values/strings.xml
+@@ -1,4 +1,4 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">Aves [Profile]</string>
++    <string name="app_name">Amar Gallery</string>
+ </resources>
+\ No newline at end of file
 diff --git a/assets/amar_logo.png b/assets/amar_logo.png
 new file mode 100644
 index 0000000000000000000000000000000000000000..02f5a829cfe6d40a9de9cc9c422b7a5dce768c89
@@ -7800,8 +8519,990 @@ eR&%fB^#23QhjAd~vyIjO0000<MNUMnLSTY8G@HZ#
 literal 0
 HcmV?d00001
 
+diff --git a/lib/l10n/app_ar.arb b/lib/l10n/app_ar.arb
+index 0fc33ba..2ab06af 100644
+--- a/lib/l10n/app_ar.arb
++++ b/lib/l10n/app_ar.arb
+@@ -15,13 +15,13 @@
+     "clearTooltip": "تنظيف",
+     "changeTooltip": "تغيير",
+     "actionRemove": "إزالة",
+-    "appName": "Aves",
++    "appName": "Amar Gallery",
+     "welcomeOptional": "اختياري",
+     "deleteButtonLabel": "حذف",
+     "nextTooltip": "التالي",
+     "cancelTooltip": "إلغاء",
+     "previousTooltip": "السابق",
+-    "welcomeMessage": "مرحبا بكم في Aves",
++    "welcomeMessage": "مرحبا بكم في Amar Gallery",
+     "applyButtonLabel": "تأكيد",
+     "nextButtonLabel": "التالي",
+     "showButtonLabel": "إظهار",
+diff --git a/lib/l10n/app_az.arb b/lib/l10n/app_az.arb
+index 37f726a..520f6b5 100644
+--- a/lib/l10n/app_az.arb
++++ b/lib/l10n/app_az.arb
+@@ -86,8 +86,8 @@
+     "chipActionDelete": "Sil",
+     "chipActionShowCollection": "Kolleksiyada Göstər",
+     "chipActionGoToPlacePage": "Yerlərdə Göstər",
+-    "appName": "Aves",
+-    "welcomeMessage": "Aves-ə Xoş Gəlmisiniz",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Amar Gallery-ə Xoş Gəlmisiniz",
+     "chipActionRemove": "Təmizlə",
+     "chipActionGoToTagPage": "Etiketlərdə Göstər",
+     "chipActionGoToExplorerPage": "Nəticədə Göstər",
+diff --git a/lib/l10n/app_be.arb b/lib/l10n/app_be.arb
+index 472e8b9..06f81ad 100644
+--- a/lib/l10n/app_be.arb
++++ b/lib/l10n/app_be.arb
+@@ -1,8 +1,8 @@
+ {
+-    "appName": "Aves",
++    "appName": "Amar Gallery",
+     "welcomeTermsToggle": "Я згодны з умовамі",
+     "welcomeOptional": "Неабавязковыя",
+-    "welcomeMessage": "Сардэчна запрашаем у Aves",
++    "welcomeMessage": "Сардэчна запрашаем у Amar Gallery",
+     "itemCount": "{count, plural, =1{{count} элемент} other{{count} элементаў}}",
+     "@itemCount": {
+         "placeholders": {
+diff --git a/lib/l10n/app_bg.arb b/lib/l10n/app_bg.arb
+index d0b4654..2579307 100644
+--- a/lib/l10n/app_bg.arb
++++ b/lib/l10n/app_bg.arb
+@@ -186,7 +186,7 @@
+     "videoActionReplay10": "Превъртане 10 секунди назад",
+     "saveCopyButtonLabel": "ЗАПАЗВАНЕ НА КОПИЕ",
+     "videoActionShowNextFrame": "Покажи следващия кадър",
+-    "welcomeMessage": "Добре дошли в Aves",
++    "welcomeMessage": "Добре дошли в Amar Gallery",
+     "welcomeOptional": "Опционално",
+     "itemCount": "{count, plural, =1{{count} елемент} few{{count} елемента} other{{count} елемента}}",
+     "@itemCount": {
+@@ -661,7 +661,7 @@
+     "settingsNavigationDrawerTile": "Навигационно меню",
+     "settingsNavigationDrawerEditorPageTitle": "Навигационно меню",
+     "settingsNavigationDrawerBanner": "Докоснете и задръжте, за да преместите и пренаредите елементи от менюто.",
+-    "appName": "Aves",
++    "appName": "Amar Gallery",
+     "nextTooltip": "Следващ",
+     "entryInfoActionEditTitleDescription": "Променете заглавието и описанието",
+     "albumTierVaults": "Трезори",
+diff --git a/lib/l10n/app_bn.arb b/lib/l10n/app_bn.arb
+index cda8572..22f4c7e 100644
+--- a/lib/l10n/app_bn.arb
++++ b/lib/l10n/app_bn.arb
+@@ -1,5 +1,5 @@
+ {
+-  "welcomeMessage": "আভেস-এ স্বাগতম",
++  "welcomeMessage": "Amar Gallery-তে স্বাগতম",
+   "@welcomeMessage": {},
+   "hideButtonLabel": "লুকান",
+   "@hideButtonLabel": {},
+@@ -25,7 +25,7 @@
+   "@welcomeOptional": {},
+   "welcomeTermsToggle": "আমি সর্তাবলিগুলোতে একমত",
+   "@welcomeTermsToggle": {},
+-  "appName": "আভেস",
++  "appName": "Amar Gallery",
+   "@appName": {},
+   "applyButtonLabel": "প্রয়োগ করুন",
+   "@applyButtonLabel": {},
+diff --git a/lib/l10n/app_ca.arb b/lib/l10n/app_ca.arb
+index 852e240..ee42a08 100644
+--- a/lib/l10n/app_ca.arb
++++ b/lib/l10n/app_ca.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "Aves",
+-    "welcomeMessage": "Benvingut a Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Benvingut a Amar Gallery",
+     "welcomeOptional": "Opcional",
+     "welcomeTermsToggle": "Estic d’acord amb els termes i condicions",
+     "itemCount": "{count, plural, =1{{count} element} other{{count} elements}}",
+diff --git a/lib/l10n/app_ckb.arb b/lib/l10n/app_ckb.arb
+index c390b8c..44fc094 100644
+--- a/lib/l10n/app_ckb.arb
++++ b/lib/l10n/app_ckb.arb
+@@ -90,8 +90,8 @@
+             }
+         }
+     },
+-    "appName": "ئاڤیس",
+-    "welcomeMessage": "بەخێربێی بۆ ئاڤێس",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Welcome to Amar Gallery",
+     "nextTooltip": "دواتر",
+     "showButtonLabel": "پیشاندان",
+     "doNotAskAgain": "مەپرسەوە",
+diff --git a/lib/l10n/app_cs.arb b/lib/l10n/app_cs.arb
+index 3b1fe2e..6cc325a 100644
+--- a/lib/l10n/app_cs.arb
++++ b/lib/l10n/app_cs.arb
+@@ -1,8 +1,8 @@
+ {
+     "welcomeOptional": "Volitelné",
+     "welcomeTermsToggle": "Souhlasím s podmínkami použivání",
+-    "appName": "Aves",
+-    "welcomeMessage": "Vítá tě Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Vítá tě Amar Gallery",
+     "applyButtonLabel": "POUŽÍT",
+     "deleteButtonLabel": "SMAZAT",
+     "nextButtonLabel": "DALŠÍ",
+diff --git a/lib/l10n/app_da.arb b/lib/l10n/app_da.arb
+index a9af8f4..490d266 100644
+--- a/lib/l10n/app_da.arb
++++ b/lib/l10n/app_da.arb
+@@ -1,7 +1,7 @@
+ {
+-    "welcomeMessage": "Velkommen til Aves",
++    "welcomeMessage": "Velkommen til Amar Gallery",
+     "welcomeOptional": "Valgfri",
+-    "appName": "Aves",
++    "appName": "Amar Gallery",
+     "welcomeTermsToggle": "Jeg accepterer vilkårene og betingelserne",
+     "itemCount": "{count, plural, =1{{count} element} other{{count} elementer}}",
+     "@itemCount": {
+diff --git a/lib/l10n/app_de.arb b/lib/l10n/app_de.arb
+index 4740eac..6f5a5a6 100644
+--- a/lib/l10n/app_de.arb
++++ b/lib/l10n/app_de.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "Aves",
+-    "welcomeMessage": "Willkommen bei Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Willkommen bei Amar Gallery",
+     "welcomeOptional": "Optional",
+     "welcomeTermsToggle": "Ich stimme den Bedingungen und Konditionen zu",
+     "itemCount": "{count, plural, =1{{count} Element} other{{count} Elemente}}",
+diff --git a/lib/l10n/app_el.arb b/lib/l10n/app_el.arb
+index 55a1577..e63cd0a 100644
+--- a/lib/l10n/app_el.arb
++++ b/lib/l10n/app_el.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "Aves",
+-    "welcomeMessage": "Καλωσορίσατε στην εφαρμογή Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Καλωσορίσατε στην εφαρμογή Amar Gallery",
+     "welcomeOptional": "Προαιρετικό",
+     "welcomeTermsToggle": "Συμφωνώ με τους όρους και τις προυποθέσεις",
+     "itemCount": "{count, plural, =1{{count} στοιχείο} other{{count} στοιχεία}}",
+diff --git a/lib/l10n/app_en.arb b/lib/l10n/app_en.arb
+index 415541f..cd67d3d 100644
+--- a/lib/l10n/app_en.arb
++++ b/lib/l10n/app_en.arb
+@@ -1,6 +1,6 @@
+ {
+-  "appName": "Aves",
+-  "welcomeMessage": "Welcome to Aves",
++  "appName": "Amar Gallery",
++  "welcomeMessage": "Welcome to Amar Gallery",
+   "welcomeOptional": "Optional",
+   "welcomeTermsToggle": "I agree to the terms and conditions",
+   "itemCount": "{count, plural, =1{{count} item} other{{count} items}}",
+diff --git a/lib/l10n/app_en_Shaw.arb b/lib/l10n/app_en_Shaw.arb
+index 76c1904..1b0a7e5 100644
+--- a/lib/l10n/app_en_Shaw.arb
++++ b/lib/l10n/app_en_Shaw.arb
+@@ -1,9 +1,9 @@
+ {
+     "@@locale": "en_Shaw",
+-    "appName": "𐑱𐑝𐑰𐑟",
++    "appName": "Amar Gallery",
+     "welcomeOptional": "𐑪𐑐𐑖𐑩𐑯𐑩𐑤",
+     "welcomeTermsToggle": "𐑲 𐑩𐑜𐑮𐑰 𐑑 𐑞 𐑑𐑻𐑥𐑟 𐑯 𐑒𐑩𐑯𐑛𐑦𐑖𐑩𐑯𐑟",
+-    "welcomeMessage": "𐑢𐑧𐑤𐑒𐑩𐑥 𐑑 ·𐑱𐑝𐑰𐑟",
++    "welcomeMessage": "Welcome to Amar Gallery",
+     "timeSeconds": "{count, plural, =1{{count} 𐑕𐑧𐑒𐑩𐑯𐑛} other{{count} 𐑕𐑧𐑒𐑩𐑯𐑛𐑟}}",
+     "@timeSeconds": {
+         "placeholders": {
+diff --git a/lib/l10n/app_es.arb b/lib/l10n/app_es.arb
+index 1d84c52..fc0ab3e 100644
+--- a/lib/l10n/app_es.arb
++++ b/lib/l10n/app_es.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "Aves",
+-    "welcomeMessage": "Bienvenido a Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Bienvenido a Amar Gallery",
+     "welcomeOptional": "Opcional",
+     "welcomeTermsToggle": "Acepto los términos y condiciones",
+     "itemCount": "{count, plural, =1{{count} elemento} other{{count} elementos}}",
+diff --git a/lib/l10n/app_et.arb b/lib/l10n/app_et.arb
+index 10914ec..83fed6e 100644
+--- a/lib/l10n/app_et.arb
++++ b/lib/l10n/app_et.arb
+@@ -1,5 +1,5 @@
+ {
+-    "welcomeMessage": "Tere tulemast kasutama Avest",
++    "welcomeMessage": "Tere tulemast kasutama Amar Galleryt",
+     "welcomeOptional": "Pole kohustuslik",
+     "itemCount": "{count, plural, =1{{count} objekt} other{{count} objekti}}",
+     "@itemCount": {
+@@ -122,7 +122,7 @@
+     "settingsConfirmationVaultDataLoss": "Näita turvaruumi andmekao hoiatust",
+     "statsTopPlacesSectionTitle": "Populaarsemad kohad",
+     "statsTopCountriesSectionTitle": "Populaarsemad riigid",
+-    "appName": "Aves",
++    "appName": "Amar Gallery",
+     "welcomeTermsToggle": "Nõustun kasutustingimustega",
+     "columnCount": "{count, plural, =1{{count} veerg} other{{count} veergu}}",
+     "@columnCount": {
+diff --git a/lib/l10n/app_eu.arb b/lib/l10n/app_eu.arb
+index 2c4bc21..f7fa038 100644
+--- a/lib/l10n/app_eu.arb
++++ b/lib/l10n/app_eu.arb
+@@ -41,8 +41,8 @@
+     "nextButtonLabel": "HURRENGOA",
+     "showButtonLabel": "ERAKUTSI",
+     "hideButtonLabel": "EZKUTATU",
+-    "appName": "Aves",
+-    "welcomeMessage": "Ongi etorri",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Welcome to Amar Gallery",
+     "welcomeOptional": "Aukerazkoa",
+     "itemCount": "{count, plural, =1{elementu {count}} other{{count} elementu}}",
+     "@itemCount": {
+diff --git a/lib/l10n/app_fa.arb b/lib/l10n/app_fa.arb
+index 80b3db5..b141c08 100644
+--- a/lib/l10n/app_fa.arb
++++ b/lib/l10n/app_fa.arb
+@@ -18,7 +18,7 @@
+     "chipActionGoToTagPage": "نمایش در برچسب‌ها",
+     "applyButtonLabel": "اعمال",
+     "entryActionRename": "تغییر نام",
+-    "welcomeMessage": "به اِیوْز خوش آمدید",
++    "welcomeMessage": "Welcome to Amar Gallery",
+     "welcomeTermsToggle": "من با شرایط و مقررات استفاده از خدمات موافق هستم",
+     "chipActionPin": "سنجاق به بالا",
+     "entryActionExport": "خروجی",
+@@ -51,7 +51,7 @@
+     },
+     "chipActionGoToAlbumPage": "نمایش در البوم‌ها",
+     "filterNoTagLabel": "بدون برچسب",
+-    "appName": "اِیوز",
++    "appName": "Amar Gallery",
+     "entryActionRestore": "برگرداندن",
+     "sourceStateLocatingPlaces": "در حال مکان یابی",
+     "saveTooltip": "ذخیره",
+diff --git a/lib/l10n/app_fi.arb b/lib/l10n/app_fi.arb
+index a25a4a8..7a42225 100644
+--- a/lib/l10n/app_fi.arb
++++ b/lib/l10n/app_fi.arb
+@@ -25,7 +25,7 @@
+     "accessibilityAnimationsKeep": "Säilytä näytön tehosteet",
+     "filterMimeImageLabel": "Kuva",
+     "filterNoTagLabel": "Tunnisteella merkitsemätön",
+-    "appName": "Aves",
++    "appName": "Amar Gallery",
+     "sourceStateLoading": "Ladataan",
+     "sourceStateLocatingCountries": "Paikantaa maita",
+     "accessibilityAnimationsRemove": "Estä näytön tehosteet",
+@@ -111,7 +111,7 @@
+     "keepScreenOnViewerOnly": "Vain katselusivulla",
+     "nextButtonLabel": "SEURAAVA",
+     "filterBinLabel": "Roskakori",
+-    "welcomeMessage": "Tervetuloa Avesiin",
++    "welcomeMessage": "Tervetuloa Amar Galleryiin",
+     "showButtonLabel": "NÄYTÄ",
+     "entryActionConvert": "Muunna",
+     "entryInfoActionEditDate": "Muokkaa päivämäärää & aikaa",
+diff --git a/lib/l10n/app_fr.arb b/lib/l10n/app_fr.arb
+index c6960ca..bcb2eeb 100644
+--- a/lib/l10n/app_fr.arb
++++ b/lib/l10n/app_fr.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "Aves",
+-    "welcomeMessage": "Bienvenue",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Welcome to Amar Gallery",
+     "welcomeOptional": "Option",
+     "welcomeTermsToggle": "J’accepte les conditions d’utilisation",
+     "itemCount": "{count, plural, =1{{count} élément} other{{count} éléments}}",
+diff --git a/lib/l10n/app_gl.arb b/lib/l10n/app_gl.arb
+index 1477976..4ae8272 100644
+--- a/lib/l10n/app_gl.arb
++++ b/lib/l10n/app_gl.arb
+@@ -86,8 +86,8 @@
+     "keepScreenOnNever": "Nunca",
+     "keepScreenOnViewerOnly": "Só páxina do visor",
+     "keepScreenOnAlways": "Sempre",
+-    "appName": "Aves",
+-    "welcomeMessage": "Benvido a Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Benvido a Amar Gallery",
+     "itemCount": "{count, plural, =1{{count} elemento} other{{count} elementos}}",
+     "@itemCount": {
+         "placeholders": {
+diff --git a/lib/l10n/app_he.arb b/lib/l10n/app_he.arb
+index fe0c637..dc2afe0 100644
+--- a/lib/l10n/app_he.arb
++++ b/lib/l10n/app_he.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "אייבז",
+-    "welcomeMessage": "ברוך הבא לאייבז",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Welcome to Amar Gallery",
+     "welcomeOptional": "אופציונלי",
+     "welcomeTermsToggle": "אני מסכימ/ה לתנאים",
+     "chipActionShowCollection": "הצג באוסף",
+diff --git a/lib/l10n/app_hi.arb b/lib/l10n/app_hi.arb
+index ce43dfc..ea5906a 100644
+--- a/lib/l10n/app_hi.arb
++++ b/lib/l10n/app_hi.arb
+@@ -55,8 +55,8 @@
+         }
+     },
+     "nextTooltip": "आगे",
+-    "appName": "ऐवीज",
+-    "welcomeMessage": "ऐवीज मे आपका स्वागत है",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Welcome to Amar Gallery",
+     "previousTooltip": "पिछे",
+     "hideTooltip": "छिपाए",
+     "cancelTooltip": "रद्द करें",
+diff --git a/lib/l10n/app_hr.arb b/lib/l10n/app_hr.arb
+index c4e359f..397ade5 100644
+--- a/lib/l10n/app_hr.arb
++++ b/lib/l10n/app_hr.arb
+@@ -1,5 +1,5 @@
+ {
+-    "appName": "Aves",
+-    "welcomeMessage": "Dobro došli u Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Dobro došli u Amar Gallery",
+     "welcomeOptional": "Alternativno"
+ }
+diff --git a/lib/l10n/app_hu.arb b/lib/l10n/app_hu.arb
+index 133a6b4..821fdfe 100644
+--- a/lib/l10n/app_hu.arb
++++ b/lib/l10n/app_hu.arb
+@@ -9,8 +9,8 @@
+     "sourceStateLoading": "Betöltés",
+     "doNotAskAgain": "Ne kérdezd újra",
+     "chipActionDelete": "Törlés",
+-    "appName": "Aves",
+-    "welcomeMessage": "Üdvözöl az Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Üdvözöl az Amar Gallery",
+     "cancelTooltip": "Mégse",
+     "chipActionCreateAlbum": "Új album",
+     "entryActionCopyToClipboard": "Vágolapra másolás",
+@@ -489,7 +489,7 @@
+     "viewerTransitionZoomIn": "Nagyítás",
+     "widgetOpenPageHome": "Kezdőlap megnyitása",
+     "widgetOpenPageViewer": "Megtekintő megnyitása",
+-    "storageAccessDialogMessage": "Válaszd ki a {directory} mappát a „{volume}” tárhelyen a következő képernyőn, hogy az Aves hozzáférjen.",
++    "storageAccessDialogMessage": "Válaszd ki a {directory} mappát a „{volume}” tárhelyen a következő képernyőn, hogy az Amar Gallery hozzáférjen.",
+     "@storageAccessDialogMessage": {
+         "placeholders": {
+             "directory": {
+@@ -503,7 +503,7 @@
+             }
+         }
+     },
+-    "restrictedAccessDialogMessage": "Az Avesnek nincs engedélyezve, hogy módosításokat végezzen a {directory} mappában a „{volume}” tárhelyen.\n\nHasználd a telefon fájlkezelőjét vagy galériáját az elemek másik mappába helyezéséhez.",
++    "restrictedAccessDialogMessage": "Az Amar Gallerynek nincs engedélyezve, hogy módosításokat végezzen a {directory} mappában a „{volume}” tárhelyen.\n\nHasználd a telefon fájlkezelőjét vagy galériáját az elemek másik mappába helyezéséhez.",
+     "@restrictedAccessDialogMessage": {
+         "placeholders": {
+             "directory": {
+diff --git a/lib/l10n/app_id.arb b/lib/l10n/app_id.arb
+index 1c1b192..1279bd1 100644
+--- a/lib/l10n/app_id.arb
++++ b/lib/l10n/app_id.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "Aves",
+-    "welcomeMessage": "Selamat datang di Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Selamat datang di Amar Gallery",
+     "welcomeOptional": "Opsional",
+     "welcomeTermsToggle": "Saya menyetujui syarat dan ketentuan",
+     "itemCount": "{count, plural, other{{count} benda}}",
+diff --git a/lib/l10n/app_is.arb b/lib/l10n/app_is.arb
+index 20ec1d2..062555f 100644
+--- a/lib/l10n/app_is.arb
++++ b/lib/l10n/app_is.arb
+@@ -210,7 +210,7 @@
+     "settingsActionExport": "Flytja út",
+     "filterNoTagLabel": "Ómerkt",
+     "viewerInfoViewXmlLinkText": "Skoða XML",
+-    "appName": "Aves",
++    "appName": "Amar Gallery",
+     "sortOrderOldestFirst": "Elsta fyrst",
+     "collectionRenameFailureFeedback": "{count, plural, =1{Mistókst að endurnefna 1 atriði} other{Mistókst að endurnefna {count} atriðum}}",
+     "@collectionRenameFailureFeedback": {
+@@ -585,7 +585,7 @@
+     "settingsDisplaySectionTitle": "Birting",
+     "settingsSlideshowTransitionTile": "Millifærsla",
+     "settingsPageTitle": "Stillingar",
+-    "welcomeMessage": "Velkomin í Aves",
++    "welcomeMessage": "Velkomin í Amar Gallery",
+     "subtitlePositionTop": "Efst",
+     "menuActionSelectNone": "Velja ekkert",
+     "showButtonLabel": "BIRTA",
+diff --git a/lib/l10n/app_it.arb b/lib/l10n/app_it.arb
+index 5a3f75a..a38b916 100644
+--- a/lib/l10n/app_it.arb
++++ b/lib/l10n/app_it.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "Aves",
+-    "welcomeMessage": "Benvenuto in Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Benvenuto in Amar Gallery",
+     "welcomeOptional": "Opzionale",
+     "welcomeTermsToggle": "Accetto i termini e le condizioni",
+     "itemCount": "{count, plural, =1{{count} elemento} other{{count} elementi}}",
+diff --git a/lib/l10n/app_ja.arb b/lib/l10n/app_ja.arb
+index 68fff93..3dc8547 100644
+--- a/lib/l10n/app_ja.arb
++++ b/lib/l10n/app_ja.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "Aves",
+-    "welcomeMessage": "Avesへようこそ",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Amar Galleryへようこそ",
+     "welcomeOptional": "オプション",
+     "welcomeTermsToggle": "利用規約に同意する",
+     "itemCount": "{count, plural, other{{count} 件のアイテム}}",
+diff --git a/lib/l10n/app_kmr.arb b/lib/l10n/app_kmr.arb
+index 37b895a..44c9235 100644
+--- a/lib/l10n/app_kmr.arb
++++ b/lib/l10n/app_kmr.arb
+@@ -1,10 +1,10 @@
+ {
+     "@@locale": "kmr",
+-    "appName": "Aves",
++    "appName": "Amar Gallery",
+     "settingsLanguageSectionTitle": "Ziman û awa",
+     "settingsLanguageTile": "Ziman",
+     "settingsLanguagePageTitle": "Ziman",
+-    "welcomeMessage": "Tu bi xêr hatî Aves",
++    "welcomeMessage": "Tu bi xêr hatî Amar Gallery",
+     "welcomeOptional": "Vebijêrkî",
+     "welcomeTermsToggle": "Ez merc û rewşan dipejirînim",
+     "itemCount": "{count, plural, =1{{count} hêman} other{{count} hêman}}",
+diff --git a/lib/l10n/app_kn.arb b/lib/l10n/app_kn.arb
+index da2dae4..adf4d22 100644
+--- a/lib/l10n/app_kn.arb
++++ b/lib/l10n/app_kn.arb
+@@ -1,5 +1,5 @@
+ {
+-    "appName": "ಎವೀಸ್",
++    "appName": "Amar Gallery",
+     "welcomeOptional": "ಐಚ್ಛಿಕ",
+     "welcomeTermsToggle": "ನಾನು ನಿಯಮಗಳು ಮತ್ತು ಷರತ್ತುಗಳನ್ನು ಒಪ್ಪುತ್ತೇನೆ",
+     "applyButtonLabel": "ಅನ್ವಯಿಸು",
+@@ -29,7 +29,7 @@
+     "chipActionDelete": "ಅಳಿಸಿ",
+     "chipActionGoToAlbumPage": "ಆಲ್ಬಮ್‌ಗಳಲ್ಲಿ ತೋರಿಸು",
+     "hideTooltip": "ಮರೆಮಾಡಿ",
+-    "welcomeMessage": "ಎವೀಸ್ ಗೆ ಸ್ವಾಗತ",
++    "welcomeMessage": "Welcome to Amar Gallery",
+     "columnCount": "{count, plural, =1{{count} ಕಂಬಸಾಲು} other{{count} ಕಂಬಸಾಲುಗಳು}}",
+     "@columnCount": {
+         "placeholders": {
+diff --git a/lib/l10n/app_ko.arb b/lib/l10n/app_ko.arb
+index d49f4cd..2b037af 100644
+--- a/lib/l10n/app_ko.arb
++++ b/lib/l10n/app_ko.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "아베스",
+-    "welcomeMessage": "아베스 사용을 환영합니다",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Welcome to Amar Gallery",
+     "welcomeOptional": "선택",
+     "welcomeTermsToggle": "이용약관에 동의합니다",
+     "itemCount": "{count, plural, other{{count}개}}",
+diff --git a/lib/l10n/app_lo.arb b/lib/l10n/app_lo.arb
+index 52ecfc5..7d2d756 100644
+--- a/lib/l10n/app_lo.arb
++++ b/lib/l10n/app_lo.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "Aves",
+-    "welcomeMessage": "ຍິນດີຕ້ອນຮັບສູ່ Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "ຍິນດີຕ້ອນຮັບສູ່ Amar Gallery",
+     "welcomeOptional": "ບໍ່ບັງຄັບ",
+     "welcomeTermsToggle": "ຂ້ອຍຕົກລົງເຫັນດີກັບເງື່ອນໄຂ ແລະ ຂໍ້ກຳນົດ",
+     "itemCount": "{count, plural, =1{{count} ລາຍການ} other{{count} ລາຍການ}}",
+diff --git a/lib/l10n/app_lt.arb b/lib/l10n/app_lt.arb
+index 4c22faf..8f305fc 100644
+--- a/lib/l10n/app_lt.arb
++++ b/lib/l10n/app_lt.arb
+@@ -3,7 +3,7 @@
+     "doubleBackExitMessage": "Dar kartą bakstelėkite „atgal“, kad išeitumėte.",
+     "showButtonLabel": "RODYTI",
+     "showTooltip": "Rodyti",
+-    "appName": "Aves",
++    "appName": "Amar Gallery",
+     "welcomeOptional": "Neprivaloma",
+     "welcomeTermsToggle": "Sutinku su taisyklėmis ir sąlygomis",
+     "timeSeconds": "{count, plural, =1{{count} sekundė} few{{count} sekundės} other{{count} sekundžių}}",
+@@ -154,7 +154,7 @@
+     "collectionActionEmptyBin": "Išvalyti šiukšlinę",
+     "collectionActionMove": "Perkelti į albumą",
+     "collectionActionEdit": "Redaguoti",
+-    "welcomeMessage": "Sveiki atvykę į Aves",
++    "welcomeMessage": "Sveiki atvykę į Amar Gallery",
+     "itemCount": "{count, plural, =1{{count} elementas} few{{count} elementai} other{{count} elementų}}",
+     "@itemCount": {
+         "placeholders": {
+diff --git a/lib/l10n/app_ml.arb b/lib/l10n/app_ml.arb
+index 38a2e59..b4fed55 100644
+--- a/lib/l10n/app_ml.arb
++++ b/lib/l10n/app_ml.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "ഏവ്സ്",
+-    "welcomeMessage": "ഏവ്സിലേക്ക് സ്വാഗതം",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Welcome to Amar Gallery",
+     "welcomeOptional": "നിർബന്ധമില്ല",
+     "applyButtonLabel": "പ്രയോഗിക്കുക",
+     "createButtonLabel": "തയ്യാറാക്കുക",
+diff --git a/lib/l10n/app_my.arb b/lib/l10n/app_my.arb
+index 1dcb12e..8e6dcc3 100644
+--- a/lib/l10n/app_my.arb
++++ b/lib/l10n/app_my.arb
+@@ -1,7 +1,7 @@
+ {
+     "sourceStateLocatingPlaces": "နေရာ တည်နေရာများ",
+     "chipActionDelete": "ဖျက်ရန်",
+-    "welcomeMessage": "Aves မှ ကြိုဆိုပါတယ်",
++    "welcomeMessage": "Amar Gallery မှ ကြိုဆိုပါတယ်",
+     "columnCount": "{count, plural, other{{count} ကော်လံ}}",
+     "@columnCount": {
+         "placeholders": {
+@@ -11,7 +11,7 @@
+             }
+         }
+     },
+-    "appName": "Aves",
++    "appName": "Amar Gallery",
+     "welcomeOptional": "မရွေးဘဲထားနိုင်သည်",
+     "welcomeTermsToggle": "စည်းမျဥ်းစည်းကမ်းနှင့် သတ်မှတ်ချက်များကို သဘောတူပါသည်",
+     "itemCount": "{count, plural, other{{count} ခု}}",
+diff --git a/lib/l10n/app_nb.arb b/lib/l10n/app_nb.arb
+index 4d54183..d0cf6cc 100644
+--- a/lib/l10n/app_nb.arb
++++ b/lib/l10n/app_nb.arb
+@@ -174,8 +174,8 @@
+     "openMapPageTooltip": "Vis på kartsiden",
+     "viewerInfoOpenLinkText": "Åpne",
+     "viewerInfoViewXmlLinkText": "Vis XML",
+-    "appName": "Aves",
+-    "welcomeMessage": "Velkommen",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Welcome to Amar Gallery",
+     "welcomeTermsToggle": "Jeg samtykker til vilkår og betingelser",
+     "filterRecentlyAddedLabel": "Nylig tillagt",
+     "filterTypeAnimatedLabel": "Animert",
+diff --git a/lib/l10n/app_nl.arb b/lib/l10n/app_nl.arb
+index 11c0c02..9f1984a 100644
+--- a/lib/l10n/app_nl.arb
++++ b/lib/l10n/app_nl.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "Aves",
+-    "welcomeMessage": "Welkom bij Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Welkom bij Amar Gallery",
+     "welcomeOptional": "Optioneel",
+     "welcomeTermsToggle": "Ik ga akkoord met de voorwaarden",
+     "itemCount": "{count, plural, =1{{count} item} other{{count} items}}",
+diff --git a/lib/l10n/app_nn.arb b/lib/l10n/app_nn.arb
+index 4db1dd0..74da7af 100644
+--- a/lib/l10n/app_nn.arb
++++ b/lib/l10n/app_nn.arb
+@@ -81,8 +81,8 @@
+     "videoActionUnmute": "Ikkje døyv",
+     "videoActionPause": "Stans",
+     "videoActionPlay": "Spel av",
+-    "appName": "Aves",
+-    "welcomeMessage": "Velkomen til Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Velkomen til Amar Gallery",
+     "chipActionPin": "Fest til toppen",
+     "cancelTooltip": "Avbryt",
+     "doubleBackExitMessage": "Trykk «attende» igjen for å gå ut.",
+diff --git a/lib/l10n/app_pl.arb b/lib/l10n/app_pl.arb
+index e4a3522..650f05b 100644
+--- a/lib/l10n/app_pl.arb
++++ b/lib/l10n/app_pl.arb
+@@ -12,8 +12,8 @@
+     "sourceStateLoading": "Ładowanie",
+     "sourceStateLocatingCountries": "Lokowanie krajów",
+     "chipActionGoToCountryPage": "Pokaż w Krajach",
+-    "appName": "Aves",
+-    "welcomeMessage": "Witaj w Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Witaj w Amar Gallery",
+     "welcomeOptional": "Opcjonalnie",
+     "welcomeTermsToggle": "Akceptuję warunki i zasady",
+     "deleteButtonLabel": "USUŃ",
+diff --git a/lib/l10n/app_pt.arb b/lib/l10n/app_pt.arb
+index dee983b..b14b714 100644
+--- a/lib/l10n/app_pt.arb
++++ b/lib/l10n/app_pt.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "Aves",
+-    "welcomeMessage": "Bem-vindo ao Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Bem-vindo ao Amar Gallery",
+     "welcomeOptional": "Opcional",
+     "welcomeTermsToggle": "Eu concordo com os Termos e Condições",
+     "itemCount": "{count, plural, =1{{count} item} other{{count} itens}}",
+diff --git a/lib/l10n/app_ro.arb b/lib/l10n/app_ro.arb
+index 317c3c7..10eb71a 100644
+--- a/lib/l10n/app_ro.arb
++++ b/lib/l10n/app_ro.arb
+@@ -1,5 +1,5 @@
+ {
+-    "welcomeMessage": "Bun venit la Aves",
++    "welcomeMessage": "Bun venit la Amar Gallery",
+     "welcomeOptional": "Opțional",
+     "welcomeTermsToggle": "Sunt de acord cu Termenii și condițiile",
+     "timeSeconds": "{count, plural, =1{{count} secundă} other{{count} secunde}}",
+@@ -399,7 +399,7 @@
+             }
+         }
+     },
+-    "appName": "Aves",
++    "appName": "Amar Gallery",
+     "itemCount": "{count, plural, =1{{count} element} other{{count} elemente}}",
+     "@itemCount": {
+         "placeholders": {
+diff --git a/lib/l10n/app_ru.arb b/lib/l10n/app_ru.arb
+index 902bfd1..bc4dff9 100644
+--- a/lib/l10n/app_ru.arb
++++ b/lib/l10n/app_ru.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "Aves",
+-    "welcomeMessage": "Добро пожаловать в Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Добро пожаловать в Amar Gallery",
+     "welcomeOptional": "Опционально",
+     "welcomeTermsToggle": "Я согласен с условиями и положениями",
+     "itemCount": "{count, plural, =1{{count} объект} few{{count} объекта} other{{count} объектов}}",
+diff --git a/lib/l10n/app_sat.arb b/lib/l10n/app_sat.arb
+index d344237..f38a877 100644
+--- a/lib/l10n/app_sat.arb
++++ b/lib/l10n/app_sat.arb
+@@ -1,7 +1,7 @@
+ {
+   "@@locale": "sat",
+-  "welcomeMessage": "ᱮᱣᱥ ᱨᱮ ᱥᱟᱹᱜᱩᱱ ᱫᱟᱨᱟᱢ",
++  "welcomeMessage": "Welcome to Amar Gallery",
+   "@welcomeMessage": {},
+-  "appName": "ᱮᱣᱥ",
++  "appName": "Amar Gallery",
+   "@appName": {}
+ }
+diff --git a/lib/l10n/app_sk.arb b/lib/l10n/app_sk.arb
+index db960ba..fe3f252 100644
+--- a/lib/l10n/app_sk.arb
++++ b/lib/l10n/app_sk.arb
+@@ -1,7 +1,7 @@
+ {
+     "deleteButtonLabel": "ODSTRÁNIŤ",
+-    "appName": "Aves",
+-    "welcomeMessage": "Vitajte v Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Vitajte v Amar Gallery",
+     "cancelTooltip": "ZRUŠIŤ",
+     "changeTooltip": "ZMENIŤ",
+     "clearTooltip": "VYČISTIŤ",
+diff --git a/lib/l10n/app_sl.arb b/lib/l10n/app_sl.arb
+index 81ea835..d39f535 100644
+--- a/lib/l10n/app_sl.arb
++++ b/lib/l10n/app_sl.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "Aves",
+-    "welcomeMessage": "Dobrodošli v Avesu",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Dobrodošli v Amar Galleryu",
+     "welcomeOptional": "Izbirno",
+     "welcomeTermsToggle": "Sprejmem pogoje uporabe",
+     "itemCount": "{count, plural, =1{{count} predmet} two{{count} predmeta} few{{count} predmeti} other{{count} predmetov}}",
+diff --git a/lib/l10n/app_sr.arb b/lib/l10n/app_sr.arb
+index 9f10d35..928a676 100644
+--- a/lib/l10n/app_sr.arb
++++ b/lib/l10n/app_sr.arb
+@@ -1,5 +1,5 @@
+ {
+-    "appName": "Aves",
+-    "welcomeMessage": "Dobrodošli u Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Dobrodošli u Amar Gallery",
+     "welcomeOptional": "Izborno"
+ }
+diff --git a/lib/l10n/app_sv.arb b/lib/l10n/app_sv.arb
+index b559044..a388be1 100644
+--- a/lib/l10n/app_sv.arb
++++ b/lib/l10n/app_sv.arb
+@@ -275,8 +275,8 @@
+     "passwordDialogEnter": "Ange lösenord",
+     "passwordDialogConfirm": "Bekräfta lösenord",
+     "authenticateToConfigureVault": "Verifiera dig för att konfigurera valvet",
+-    "appName": "Aves",
+-    "welcomeMessage": "Välkommen till Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Välkommen till Amar Gallery",
+     "nextButtonLabel": "NÄSTA",
+     "nextTooltip": "Nästa",
+     "doNotAskAgain": "Fråga inte igen",
+diff --git a/lib/l10n/app_ta.arb b/lib/l10n/app_ta.arb
+index d02a02e..a06025e 100644
+--- a/lib/l10n/app_ta.arb
++++ b/lib/l10n/app_ta.arb
+@@ -93,8 +93,8 @@
+     "dateToday": "இன்று",
+     "dateYesterday": "நேற்று",
+     "dateThisMonth": "இந்தத் திங்கள்",
+-    "appName": "ஏவ்சு",
+-    "welcomeMessage": "ஏவ்சுக்கு வருக",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Welcome to Amar Gallery",
+     "welcomeOptional": "விரும்பினால்",
+     "welcomeTermsToggle": "விதிமுறைகள் மற்றும் நிபந்தனைகளை நான் ஒப்புக்கொள்கிறேன்",
+     "collectionRenameFailureFeedback": "{count, plural, =1{மறுபெயரிடுவதில் தோல்வி 1 உருப்படி} other{மறுபெயரிடுவதில் தோல்வி {count} உருப்படிகள்}}",
+diff --git a/lib/l10n/app_th.arb b/lib/l10n/app_th.arb
+index 968ca9c..28d8138 100644
+--- a/lib/l10n/app_th.arb
++++ b/lib/l10n/app_th.arb
+@@ -1,6 +1,6 @@
+ {
+-    "welcomeMessage": "ยินดีต้อนรับสู่ Aves",
+-    "appName": "Aves",
++    "welcomeMessage": "ยินดีต้อนรับสู่ Amar Gallery",
++    "appName": "Amar Gallery",
+     "welcomeOptional": "ไม่บังคับเลือก",
+     "filterNoLocationLabel": "ไม่มีสถานที่",
+     "filterRecentlyAddedLabel": "รายการที่เพิ่มเมื่อเร็วๆนี้",
+diff --git a/lib/l10n/app_tr.arb b/lib/l10n/app_tr.arb
+index 32f8819..fcb7a32 100644
+--- a/lib/l10n/app_tr.arb
++++ b/lib/l10n/app_tr.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "Aves",
+-    "welcomeMessage": "Aves'e Hoş Geldiniz",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Amar Gallery'e Hoş Geldiniz",
+     "welcomeOptional": "İsteğe bağlı",
+     "welcomeTermsToggle": "Hüküm ve koşulları kabul ediyorum",
+     "itemCount": "{count, plural, other{{count} öge}}",
+diff --git a/lib/l10n/app_uk.arb b/lib/l10n/app_uk.arb
+index 944cf49..24be01f 100644
+--- a/lib/l10n/app_uk.arb
++++ b/lib/l10n/app_uk.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "Aves",
+-    "welcomeMessage": "Ласкаво просимо до Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Ласкаво просимо до Amar Gallery",
+     "welcomeOptional": "Необов'язково",
+     "welcomeTermsToggle": "Я погоджуюсь з умовами та положеннями",
+     "timeDays": "{count, plural, =1{{count} день} few{{count} дні} other{{count} днів}}",
+diff --git a/lib/l10n/app_ur.arb b/lib/l10n/app_ur.arb
+index 147bd90..ae329e1 100644
+--- a/lib/l10n/app_ur.arb
++++ b/lib/l10n/app_ur.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "Aves",
+-    "welcomeMessage": "Aves میں خوش آمدید",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Amar Gallery میں خوش آمدید",
+     "welcomeOptional": "اختیاری",
+     "welcomeTermsToggle": "میں شرائط و ضوابط سے اتفاق کرتا ہوں",
+     "itemCount": "{count, plural, =1{{count} آئٹم} other{{count} آئٹمز}}",
+diff --git a/lib/l10n/app_vi.arb b/lib/l10n/app_vi.arb
+index 03311c6..ad76bf7 100644
+--- a/lib/l10n/app_vi.arb
++++ b/lib/l10n/app_vi.arb
+@@ -1,7 +1,7 @@
+ {
+     "welcomeTermsToggle": "Tôi đồng ý với các Điều khoản và Điều kiện",
+-    "appName": "Aves",
+-    "welcomeMessage": "Chào mừng đến với Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "Chào mừng đến với Amar Gallery",
+     "welcomeOptional": "Không bắt buộc",
+     "saveCopyButtonLabel": "LƯU BẢN SAO",
+     "doubleBackExitMessage": "Nhấn “quay lại” lần nữa để thoát.",
+diff --git a/lib/l10n/app_zh.arb b/lib/l10n/app_zh.arb
+index 3573106..6af7f62 100644
+--- a/lib/l10n/app_zh.arb
++++ b/lib/l10n/app_zh.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "Aves",
+-    "welcomeMessage": "欢迎使用 Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "欢迎使用 Amar Gallery",
+     "welcomeOptional": "可选",
+     "welcomeTermsToggle": "我同意这些使用条款和条件",
+     "itemCount": "{count, plural, other{{count} 项}}",
+diff --git a/lib/l10n/app_zh_Hant.arb b/lib/l10n/app_zh_Hant.arb
+index 7e3be79..0bef875 100644
+--- a/lib/l10n/app_zh_Hant.arb
++++ b/lib/l10n/app_zh_Hant.arb
+@@ -1,6 +1,6 @@
+ {
+-    "appName": "Aves",
+-    "welcomeMessage": "歡迎使用 Aves",
++    "appName": "Amar Gallery",
++    "welcomeMessage": "歡迎使用 Amar Gallery",
+     "welcomeOptional": "可選擇的",
+     "welcomeTermsToggle": "我同意這些使用條款及狀況",
+     "itemCount": "{count, plural, other{{count} 項}}",
+diff --git a/lib/model/app/dependencies.dart b/lib/model/app/dependencies.dart
+index 65b87d6..4794c56 100644
+--- a/lib/model/app/dependencies.dart
++++ b/lib/model/app/dependencies.dart
+@@ -12,7 +12,7 @@ class Dependencies {
+ 
+   static const List<Dependency> androidDependencies = [
+     Dependency(
+-      name: 'AndroidSVG (Aves fork)',
++      name: 'AndroidSVG (Amar Gallery fork)',
+       license: apache2,
+       sourceUrl: 'https://github.com/deckerst/androidsvg',
+     ),
+@@ -47,17 +47,17 @@ class Dependencies {
+       sourceUrl: 'https://github.com/drewnoakes/metadata-extractor',
+     ),
+     Dependency(
+-      name: 'MP4 Parser (Aves fork)',
++      name: 'MP4 Parser (Amar Gallery fork)',
+       license: apache2,
+       sourceUrl: 'https://github.com/deckerst/mp4parser',
+     ),
+     Dependency(
+-      name: 'PixyMeta Android (Aves fork)',
++      name: 'PixyMeta Android (Amar Gallery fork)',
+       license: eclipse1,
+       sourceUrl: 'https://github.com/deckerst/pixymeta-android',
+     ),
+     Dependency(
+-      name: 'Tiff Bitmap Factory (Aves fork)',
++      name: 'Tiff Bitmap Factory (Amar Gallery fork)',
+       license: mit,
+       sourceUrl: 'https://github.com/deckerst/Android-TiffBitmapFactory',
+     ),
+@@ -135,7 +135,7 @@ class Dependencies {
+       sourceUrl: 'https://github.com/tekartik/sqflite',
+     ),
+     Dependency(
+-      name: 'Streams Channel (Aves fork)',
++      name: 'Streams Channel (Amar Gallery fork)',
+       license: apache2,
+       sourceUrl: 'https://github.com/deckerst/aves_streams_channel',
+     ),
+@@ -188,7 +188,7 @@ class Dependencies {
+ 
+   static const List<Dependency> flutterPackages = [
+     Dependency(
+-      name: 'Community Charts (Aves fork)',
++      name: 'Community Charts (Amar Gallery fork)',
+       license: apache2,
+       sourceUrl: 'https://github.com/deckerst/flutter_community_charts',
+     ),
+@@ -198,7 +198,7 @@ class Dependencies {
+       sourceUrl: 'https://github.com/lekanbar/custom_rounded_rectangle_border',
+     ),
+     Dependency(
+-      name: 'Expansion Tile Card (Aves fork)',
++      name: 'Expansion Tile Card (Amar Gallery fork)',
+       license: bsd3,
+       sourceUrl: 'https://github.com/deckerst/expansion_tile_card',
+     ),
+@@ -213,7 +213,7 @@ class Dependencies {
+       sourceUrl: 'https://github.com/pd4d10/highlight',
+     ),
+     Dependency(
+-      name: 'Flutter Hijri Rrule (Aves fork)',
++      name: 'Flutter Hijri Rrule (Amar Gallery fork)',
+       license: mit,
+       sourceUrl: 'https://github.com/deckerst/flutter_hijri_rrule',
+     ),
+@@ -228,7 +228,7 @@ class Dependencies {
+       sourceUrl: 'https://github.com/foresightmobile/flutter_markdown_plus',
+     ),
+     Dependency(
+-      name: 'Flutter Staggered Animations (Aves fork)',
++      name: 'Flutter Staggered Animations (Amar Gallery fork)',
+       license: mit,
+       sourceUrl: 'https://github.com/deckerst/flutter_staggered_animations',
+     ),
+@@ -253,12 +253,12 @@ class Dependencies {
+       sourceUrl: 'https://github.com/timmaffett/material_symbols_icons',
+     ),
+     Dependency(
+-      name: 'Overlay Support (Aves fork)',
++      name: 'Overlay Support (Amar Gallery fork)',
+       license: apache2,
+       sourceUrl: 'https://github.com/deckerst/overlay_support',
+     ),
+     Dependency(
+-      name: 'Panorama (Aves fork)',
++      name: 'Panorama (Amar Gallery fork)',
+       license: apache2,
+       sourceUrl: 'https://github.com/deckerst/aves_panorama',
+     ),
+@@ -268,7 +268,7 @@ class Dependencies {
+       sourceUrl: 'https://github.com/qwert2603/pattern_lock',
+     ),
+     Dependency(
+-      name: 'Percent Indicator (Aves fork)',
++      name: 'Percent Indicator (Amar Gallery fork)',
+       license: bsd2,
+       sourceUrl: 'https://github.com/deckerst/flutter_percent_indicator',
+     ),
+@@ -316,7 +316,7 @@ class Dependencies {
+       sourceUrl: 'https://github.com/close2/csv',
+     ),
+     Dependency(
+-      name: 'DLNA Dart (Aves fork)',
++      name: 'DLNA Dart (Amar Gallery fork)',
+       license: bsd3,
+       sourceUrl: 'https://github.com/deckerst/dlna-dart',
+     ),
+diff --git a/lib/model/entry/extensions/metadata_edition.dart b/lib/model/entry/extensions/metadata_edition.dart
+index 5dc503a..cf5661e 100644
+--- a/lib/model/entry/extensions/metadata_edition.dart
++++ b/lib/model/entry/extensions/metadata_edition.dart
+@@ -504,7 +504,7 @@ extension ExtraAvesEntryMetadataEdition on AvesEntry {
+ 
+     final editedXmpString = await XMP.edit(
+       xmpString,
+-      'Aves v${device.packageVersion}',
++      'Amar Gallery v${device.packageVersion}',
+       apply,
+     );
+ 
 diff --git a/lib/widgets/about/app_ref.dart b/lib/widgets/about/app_ref.dart
-index 97f921f..14998d0 100644
+index 97f921f..f05c037 100644
 --- a/lib/widgets/about/app_ref.dart
 +++ b/lib/widgets/about/app_ref.dart
 @@ -19,6 +19,23 @@ class AppReference extends StatelessWidget {
@@ -7828,6 +9529,84 @@ index 97f921f..14998d0 100644
            const SizedBox(height: 16),
            Wrap(
              alignment: .center,
+@@ -68,7 +85,7 @@ class AppReference extends StatelessWidget {
+           size: 24,
+         ),
+         text: 'GitHub',
+-        urlString: AppReference.avesGithub,
++        urlString: 'https://github.com/Milon2526/amar-gallery',
+       ),
+       LinkChip(
+         leading: const Icon(
+diff --git a/lib/widgets/about/bug_report.dart b/lib/widgets/about/bug_report.dart
+index 6fb47a9..2791573 100644
+--- a/lib/widgets/about/bug_report.dart
++++ b/lib/widgets/about/bug_report.dart
+@@ -167,7 +167,7 @@ class _BugReportContentState extends State<BugReportContent> with FeedbackMixin
+ 
+     final nowLocal = DateTime.now();
+     return [
+-      'Aves: ${device.packageVersion}-$flavor, build ${packageInfo.buildNumber}, package=${device.packageName}, installer=${packageInfo.installerStore}',
++      'Amar Gallery: ${device.packageVersion}-$flavor, build ${packageInfo.buildNumber}, package=${device.packageName}, installer=${packageInfo.installerStore}',
+       'Flutter: ${FlutterVersion.channel} ${FlutterVersion.version}',
+       'Android: ${androidInfo.version.release}, API ${androidInfo.version.sdkInt}, MPC $mpc, build: ${androidInfo.display}',
+       'Device: ${androidInfo.manufacturer} ${androidInfo.model}',
+diff --git a/lib/widgets/collection/collection_page.dart b/lib/widgets/collection/collection_page.dart
+index e438929..38f65ab 100644
+--- a/lib/widgets/collection/collection_page.dart
++++ b/lib/widgets/collection/collection_page.dart
+@@ -2,7 +2,9 @@ import 'dart:async';
+ 
+ import 'package:aves/app_mode.dart';
+ import 'package:aves/model/entry/entry.dart';
++import 'package:aves/model/filters/container/album_group.dart';
+ import 'package:aves/model/filters/filters.dart';
++import 'package:aves/model/filters/mime.dart';
+ import 'package:aves/model/filters/query.dart';
+ import 'package:aves/model/filters/trash.dart';
+ import 'package:aves/model/highlight.dart';
+@@ -27,6 +29,7 @@ import 'package:aves/widgets/common/extensions/build_context.dart';
+ import 'package:aves/widgets/common/identity/aves_fab.dart';
+ import 'package:aves/widgets/common/providers/query_provider.dart';
+ import 'package:aves/widgets/common/providers/selection_provider.dart';
++import 'package:aves/widgets/navigation/amar_swipe_nav.dart';
+ import 'package:aves/widgets/navigation/drawer/app_drawer.dart';
+ import 'package:aves/widgets/navigation/nav_bar.dart';
+ import 'package:aves/widgets/navigation/nav_item_state.dart';
+@@ -151,13 +154,32 @@ class _CollectionPageState extends State<CollectionPage> {
+   }
+ 
+   Widget _buildMobilePage(BuildContext context) {
++    final canNavigate = context.select<ValueNotifier<AppMode>, bool>((v) => v.value.canNavigate);
++    final isSelecting = context.select<Selection<AvesEntry>, bool>((v) => v.isSelecting);
+     return NotificationListener<DraggableScrollbarNotification>(
+       onNotification: (notification) {
+         _draggableScrollBarEventStreamController.add(notification.event);
+         return false;
+       },
+       child: AvesScaffold(
+-        body: _buildBody(context),
++        body: Selector<CollectionLens, (int?, bool)>(
++          selector: (context, collection) {
++            final isTrash = collection.filters.contains(TrashFilter.instance);
++            final filters = collection.visibleFilters;
++            // no floating album button inside an album (or the trash)
++            final showButton = !isTrash && !filters.any((filter) => filter is AlbumBaseFilter);
++            if (isTrash) return (null, showButton);
++            if (filters.isEmpty) return (0, showButton);
++            if (filters.length == 1 && filters.contains(MimeFilter.video)) return (1, showButton);
++            return (null, showButton);
++          },
++          builder: (context, swipe, child) => AmarSwipeNav(
++            index: canNavigate && !isSelecting ? swipe.$1 : null,
++            showAlbumButton: canNavigate && !isSelecting && swipe.$2,
++            child: child!,
++          ),
++          child: _buildBody(context),
++        ),
+         floatingActionButton: _buildFab(context),
+         drawer: _buildDrawer(context),
+         bottomNavigationBar: _buildBottomBar(context),
 diff --git a/lib/widgets/common/identity/aves_logo.dart b/lib/widgets/common/identity/aves_logo.dart
 index e9cc650..70414fa 100644
 --- a/lib/widgets/common/identity/aves_logo.dart
@@ -7885,8 +9664,352 @@ index e9cc650..70414fa 100644
        ),
      );
    }
+diff --git a/lib/widgets/debug/general.dart b/lib/widgets/debug/general.dart
+index 7438314..0207524 100644
+--- a/lib/widgets/debug/general.dart
++++ b/lib/widgets/debug/general.dart
+@@ -52,7 +52,7 @@ class _DebugGeneralSectionState extends State<DebugGeneralSection> with Automati
+         SwitchListTile(
+           value: AvesMethodChannel.kDebug,
+           onChanged: (v) => setState(() => AvesMethodChannel.kDebug = v),
+-          title: const Text('Trace Aves platform channels'),
++          title: const Text('Trace Amar Gallery platform channels'),
+         ),
+         SwitchListTile(
+           value: _insetsOverlayEntry != null,
+diff --git a/lib/widgets/filter_grids/albums_page.dart b/lib/widgets/filter_grids/albums_page.dart
+index 2fc285d..b65984f 100644
+--- a/lib/widgets/filter_grids/albums_page.dart
++++ b/lib/widgets/filter_grids/albums_page.dart
+@@ -18,6 +18,7 @@ import 'package:aves/widgets/filter_grids/common/action_delegates/album_set.dart
+ import 'package:aves/widgets/filter_grids/common/enums.dart';
+ import 'package:aves/widgets/filter_grids/common/filter_nav_page.dart';
+ import 'package:aves/widgets/filter_grids/common/section_keys.dart';
++import 'package:aves/widgets/navigation/amar_swipe_nav.dart';
+ import 'package:aves_model/aves_model.dart';
+ import 'package:collection/collection.dart';
+ import 'package:material_ui/material_ui.dart';
+@@ -35,58 +36,62 @@ class AlbumListPage extends StatelessWidget {
+ 
+   @override
+   Widget build(BuildContext context) {
+-    return MultiProvider(
+-      providers: [
+-        ChangeNotifierProvider<FilterGrouping>.value(value: albumGrouping),
+-        FilterGroupProvider(initialValue: initialGroup),
+-      ],
+-      child: Builder(
+-        // to access filter group provider from subtree context
+-        builder: (context) {
+-          final source = context.read<CollectionSource>();
+-          return Selector<Settings, (ChipSectionFactor, SortFactor, bool, Set<CollectionFilter>, Set<CollectionFilter>)>(
+-            selector: (context, s) => (s.albumSectionFactor, s.albumSortFactor, s.albumSortReverse, s.hiddenFilters, s.pinnedFilters),
+-            shouldRebuild: (t1, t2) {
+-              // `Selector` by default uses `DeepCollectionEquality`, which does not go deep in collections within records
+-              const eq = DeepCollectionEquality();
+-              return !(eq.equals(t1.$1, t2.$1) && eq.equals(t1.$2, t2.$2) && eq.equals(t1.$3, t2.$3) && eq.equals(t1.$4, t2.$4) && eq.equals(t1.$5, t2.$5));
+-            },
+-            builder: (context, _, child) {
+-              return ListenableBuilder(
+-                listenable: appInventory.areAppNamesReadyNotifier,
+-                builder: (context, child) {
+-                  return ListenableBuilder(
+-                    listenable: Listenable.merge({albumGrouping, dynamicAlbums}),
+-                    builder: (context, child) => StreamBuilder<AlbumsChangedEvent>(
+-                      stream: source.eventBus.on<AlbumsChangedEvent>(),
+-                      builder: (context, _) {
+-                        final groupUri = context.watch<FilterGroupNotifier>().value;
+-                        final gridItems = getGridItems(context, source, AlbumChipType.values.toSet(), groupUri);
+-                        return StreamBuilder<Set<CollectionFilter>?>(
+-                          // to update sections by tier
+-                          stream: covers.packageChangeStream,
+-                          builder: (context, _) => FilterNavigationPage<AlbumBaseFilter, AlbumChipSetActionDelegate>(
+-                            source: source,
+-                            title: context.l10n.albumPageTitle,
+-                            sortFactor: settings.albumSortFactor,
+-                            showHeaders: settings.albumSectionFactor != ChipSectionFactor.none,
+-                            actionDelegate: AlbumChipSetActionDelegate(gridItems),
+-                            filterSections: groupToSections(context, source, gridItems),
+-                            newFilters: source.getNewAlbumFilters(context),
+-                            emptyBuilder: () => EmptyContent(
+-                              icon: AIcons.album,
+-                              text: context.l10n.albumEmpty,
++    return AmarSwipeNav(
++      index: settings.useTvLayout ? null : 2,
++      showAlbumButton: false,
++      child: MultiProvider(
++        providers: [
++          ChangeNotifierProvider<FilterGrouping>.value(value: albumGrouping),
++          FilterGroupProvider(initialValue: initialGroup),
++        ],
++        child: Builder(
++          // to access filter group provider from subtree context
++          builder: (context) {
++            final source = context.read<CollectionSource>();
++            return Selector<Settings, (ChipSectionFactor, SortFactor, bool, Set<CollectionFilter>, Set<CollectionFilter>)>(
++              selector: (context, s) => (s.albumSectionFactor, s.albumSortFactor, s.albumSortReverse, s.hiddenFilters, s.pinnedFilters),
++              shouldRebuild: (t1, t2) {
++                // `Selector` by default uses `DeepCollectionEquality`, which does not go deep in collections within records
++                const eq = DeepCollectionEquality();
++                return !(eq.equals(t1.$1, t2.$1) && eq.equals(t1.$2, t2.$2) && eq.equals(t1.$3, t2.$3) && eq.equals(t1.$4, t2.$4) && eq.equals(t1.$5, t2.$5));
++              },
++              builder: (context, _, child) {
++                return ListenableBuilder(
++                  listenable: appInventory.areAppNamesReadyNotifier,
++                  builder: (context, child) {
++                    return ListenableBuilder(
++                      listenable: Listenable.merge({albumGrouping, dynamicAlbums}),
++                      builder: (context, child) => StreamBuilder<AlbumsChangedEvent>(
++                        stream: source.eventBus.on<AlbumsChangedEvent>(),
++                        builder: (context, _) {
++                          final groupUri = context.watch<FilterGroupNotifier>().value;
++                          final gridItems = getGridItems(context, source, AlbumChipType.values.toSet(), groupUri);
++                          return StreamBuilder<Set<CollectionFilter>?>(
++                            // to update sections by tier
++                            stream: covers.packageChangeStream,
++                            builder: (context, _) => FilterNavigationPage<AlbumBaseFilter, AlbumChipSetActionDelegate>(
++                              source: source,
++                              title: context.l10n.albumPageTitle,
++                              sortFactor: settings.albumSortFactor,
++                              showHeaders: settings.albumSectionFactor != ChipSectionFactor.none,
++                              actionDelegate: AlbumChipSetActionDelegate(gridItems),
++                              filterSections: groupToSections(context, source, gridItems),
++                              newFilters: source.getNewAlbumFilters(context),
++                              emptyBuilder: () => EmptyContent(
++                                icon: AIcons.album,
++                                text: context.l10n.albumEmpty,
++                              ),
+                             ),
+-                          ),
+-                        );
+-                      },
+-                    ),
+-                  );
+-                },
+-              );
+-            },
+-          );
+-        },
++                          );
++                        },
++                      ),
++                    );
++                  },
++                );
++              },
++            );
++          },
++        ),
+       ),
+     );
+   }
+diff --git a/lib/widgets/navigation/amar_swipe_nav.dart b/lib/widgets/navigation/amar_swipe_nav.dart
+new file mode 100644
+index 0000000..bc77081
+--- /dev/null
++++ b/lib/widgets/navigation/amar_swipe_nav.dart
+@@ -0,0 +1,199 @@
++import 'dart:async';
++
++import 'package:aves/model/filters/mime.dart';
++import 'package:aves/theme/icons.dart';
++import 'package:aves/widgets/collection/collection_page.dart';
++import 'package:aves/widgets/common/extensions/build_context.dart';
++import 'package:aves/widgets/filter_grids/albums_page.dart';
++import 'package:aves/widgets/navigation/nav_item.dart';
++import 'package:aves/widgets/navigation/nav_item_state.dart';
++import 'package:material_ui/material_ui.dart';
++import 'package:provider/provider.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++// Amar Gallery: swipe between Collection (0) -> Videos (1) -> Albums (2),
++// plus a draggable floating button that jumps to Albums.
++// The button lives inside the page body, so opening a photo (a new route
++// pushed on top) hides it, and coming back shows it again.
++class AmarSwipeNav extends StatefulWidget {
++  // current page in the swipe sequence, or null to disable swiping
++  final int? index;
++  final bool showAlbumButton;
++  final Widget child;
++
++  const new({
++    super.key,
++    required this.index,
++    this.showAlbumButton = true,
++    required this.child,
++  });
++
++  static List<AvesNavItem> get sequence => [
++    const AvesNavItem(routeName: CollectionPage.routeName),
++    AvesNavItem(routeName: CollectionPage.routeName, filters: {MimeFilter.video}),
++    const AvesNavItem(routeName: AlbumListPage.routeName),
++  ];
++
++  static void goToAlbums(BuildContext context) {
++    final item = sequence[2];
++    context.read<PageRoutingInfo>().userTargetItem = item;
++    unawaited(item.goTo(context));
++  }
++
++  @override
++  State<AmarSwipeNav> createState() => _AmarSwipeNavState();
++}
++
++class _AmarSwipeNavState extends State<AmarSwipeNav> {
++  final Map<int, (Offset, DateTime)> _pointers = {};
++  bool _multiTouch = false;
++
++  void _onPointerDown(PointerDownEvent event) {
++    _pointers[event.pointer] = (event.position, DateTime.now());
++    if (_pointers.length > 1) _multiTouch = true;
++  }
++
++  void _onPointerUp(PointerUpEvent event) {
++    final start = _pointers.remove(event.pointer);
++    final wasMultiTouch = _multiTouch;
++    if (_pointers.isEmpty) _multiTouch = false;
++    final index = widget.index;
++    if (start == null || wasMultiTouch || index == null) return;
++
++    final delta = event.position - start.$1;
++    final duration = DateTime.now().difference(start.$2);
++    // a clear, quick, mostly-horizontal swipe; ignore the drawer edge
++    if (start.$1.dx < 28) return;
++    if (delta.dx.abs() < 70 || delta.dx.abs() < delta.dy.abs() * 1.4) return;
++    if (duration > const Duration(milliseconds: 700)) return;
++
++    final isRtl = Directionality.of(context) == TextDirection.rtl;
++    // swipe left = next page, swipe right = previous page (mirrored in RTL)
++    final step = (delta.dx < 0) != isRtl ? 1 : -1;
++    final target = index + step;
++    if (target < 0 || target >= AmarSwipeNav.sequence.length) return;
++
++    final item = AmarSwipeNav.sequence[target];
++    context.read<PageRoutingInfo>().userTargetItem = item;
++    unawaited(item.goTo(context));
++  }
++
++  void _onPointerCancel(PointerCancelEvent event) {
++    _pointers.remove(event.pointer);
++    if (_pointers.isEmpty) _multiTouch = false;
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    return Stack(
++      children: [
++        Listener(
++          onPointerDown: _onPointerDown,
++          onPointerUp: _onPointerUp,
++          onPointerCancel: _onPointerCancel,
++          child: widget.child,
++        ),
++        if (widget.showAlbumButton) const _FloatingAlbumButton(),
++      ],
++    );
++  }
++}
++
++class _FloatingAlbumButton extends StatefulWidget {
++  const new();
++
++  @override
++  State<_FloatingAlbumButton> createState() => _FloatingAlbumButtonState();
++}
++
++class _FloatingAlbumButtonState extends State<_FloatingAlbumButton> {
++  static const _size = 56.0;
++  static const _xKey = 'amar_album_button_x';
++  static const _yKey = 'amar_album_button_y';
++
++  // position as a fraction (0..1) of the available travel area,
++  // so it survives rotation and different screen sizes
++  double _xFraction = 1;
++  double _yFraction = 0.45;
++  bool _dragging = false;
++
++  @override
++  void initState() {
++    super.initState();
++    unawaited(_loadPosition());
++  }
++
++  Future<void> _loadPosition() async {
++    final prefs = await SharedPreferences.getInstance();
++    if (!mounted) return;
++    setState(() {
++      _xFraction = (prefs.getDouble(_xKey) ?? 1).clamp(0, 1);
++      _yFraction = (prefs.getDouble(_yKey) ?? 0.45).clamp(0, 1);
++    });
++  }
++
++  Future<void> _savePosition() async {
++    final prefs = await SharedPreferences.getInstance();
++    await prefs.setDouble(_xKey, _xFraction);
++    await prefs.setDouble(_yKey, _yFraction);
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final colorScheme = Theme.of(context).colorScheme;
++    return LayoutBuilder(
++      builder: (context, constraints) {
++        // keep clear of the floating bottom navigation bar
++        final maxX = (constraints.maxWidth - _size - 12).clamp(0.0, double.infinity);
++        final maxY = (constraints.maxHeight - _size - 96).clamp(0.0, double.infinity);
++        return Stack(
++          children: [
++            AnimatedPositioned(
++              duration: _dragging ? Duration.zero : const Duration(milliseconds: 200),
++              curve: Curves.easeOut,
++              left: 6 + _xFraction * maxX,
++              top: 6 + _yFraction * maxY,
++              child: GestureDetector(
++                onTap: () => AmarSwipeNav.goToAlbums(context),
++                onPanStart: (_) => setState(() => _dragging = true),
++                onPanUpdate: (details) {
++                  setState(() {
++                    if (maxX > 0) _xFraction = (_xFraction + details.delta.dx / maxX).clamp(0, 1);
++                    if (maxY > 0) _yFraction = (_yFraction + details.delta.dy / maxY).clamp(0, 1);
++                  });
++                },
++                onPanEnd: (_) {
++                  // like a chat head: snap to the nearest side edge
++                  setState(() {
++                    _dragging = false;
++                    _xFraction = _xFraction < 0.5 ? 0 : 1;
++                  });
++                  unawaited(_savePosition());
++                },
++                onPanCancel: () => setState(() => _dragging = false),
++                child: Semantics(
++                  button: true,
++                  label: context.l10n.albumPageTitle,
++                  child: Material(
++                    color: colorScheme.primary,
++                    shape: const CircleBorder(),
++                    elevation: 6,
++                    child: SizedBox(
++                      width: _size,
++                      height: _size,
++                      child: Icon(
++                        AIcons.album,
++                        color: colorScheme.onPrimary,
++                        size: 28,
++                      ),
++                    ),
++                  ),
++                ),
++              ),
++            ),
++          ],
++        );
++      },
++    );
++  }
++}
 diff --git a/pubspec.yaml b/pubspec.yaml
-index 8384c34..23a2afd 100644
+index 8384c34..14d405c 100644
 --- a/pubspec.yaml
 +++ b/pubspec.yaml
 @@ -8,12 +8,12 @@ publish_to: none
@@ -7894,7 +10017,7 @@ index 8384c34..23a2afd 100644
  # - edit Play Store changelog: /whatsnew/whatsnew-en-US
  # - run `scripts/apply_version_bump.sh`
 -version: 1.15.14+188
-+version: 13.2.0+133
++version: 13.3.0+134
  
  environment:
    # this project bundles Flutter SDK via `flutter_wrapper`
