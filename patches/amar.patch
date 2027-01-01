@@ -29,6 +29,17 @@ index fa86f05..e63871a 100644
      // SLF4J implementation for `mp4parser`
      implementation(libs.slf4j)
  
+diff --git a/android/app/proguard-rules.pro b/android/app/proguard-rules.pro
+index 202584f..19ac83f 100644
+--- a/android/app/proguard-rules.pro
++++ b/android/app/proguard-rules.pro
+@@ -10,3 +10,6 @@
+ # referenced from: com.google.crypto.tink
+ -dontwarn com.google.errorprone.annotations.**
+ -dontwarn javax.annotation.**
++
++# Amar Gallery: stronger obfuscation (R8 minify already on in release)
++-allowaccessmodification
 diff --git a/android/app/src/debug/res/values/strings.xml b/android/app/src/debug/res/values/strings.xml
 index e5c92d3..d3e1db4 100644
 --- a/android/app/src/debug/res/values/strings.xml
