@@ -1247,10 +1247,10 @@ index 0000000..98ddd08
 +}
 diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/UpdateCheck.kt b/android/app/src/main/kotlin/deckers/thibault/aves/UpdateCheck.kt
 new file mode 100644
-index 0000000..ff9b940
+index 0000000..d318712
 --- /dev/null
 +++ b/android/app/src/main/kotlin/deckers/thibault/aves/UpdateCheck.kt
-@@ -0,0 +1,304 @@
+@@ -0,0 +1,340 @@
 +package deckers.thibault.aves
 +
 +import android.app.Activity
@@ -1307,6 +1307,23 @@ index 0000000..ff9b940
 +            inFlight.set(false)
 +            if (manual) showMessage(activity, "আপডেট দেখা যায়নি। আবার চেষ্টা করো।")
 +            return
++        }
++
++        // Already downloaded but not installed: offer one-tap install
++        // from the update menu instead of downloading again.
++        if (manual) {
++            val downloaded = findDownloadedUpdate(activity, currentVersion)
++            if (downloaded != null) {
++                inFlight.set(false)
++                val (apk, version) = downloaded
++                AlertDialog.Builder(activity)
++                    .setTitle("নতুন আপডেট ইনস্টল করুন")
++                    .setMessage("Amar Gallery $version ডাউনলোড করা আছে (${apk.name})। ইনস্টল চাপ দিলেই বসবে, আবার ডাউনলোড লাগবে না।")
++                    .setPositiveButton("ইনস্টল করুন") { _, _ -> install(activity, apk) }
++                    .setNegativeButton("পরে", null)
++                    .show()
++                return
++            }
 +        }
 +
 +        thread(isDaemon = true) {
@@ -1483,6 +1500,25 @@ index 0000000..ff9b940
 +                }
 +            }
 +        }
++    }
++
++    private fun findDownloadedUpdate(activity: Activity, currentVersion: String): Pair<File, String>? {
++        val dir = File(activity.cacheDir, "updates")
++        val files = dir.listFiles { f -> f.isFile && f.name.endsWith(".apk", ignoreCase = true) }
++            ?: return null
++        var best: Pair<File, String>? = null
++        for (file in files) {
++            val archive = try {
++                activity.packageManager.getPackageArchiveInfo(file.absolutePath, 0)
++            } catch (e: Exception) {
++                null
++            } ?: continue
++            if (archive.packageName != activity.packageName) continue
++            val version = archive.versionName ?: continue
++            if (!isNewer(version, currentVersion)) continue
++            if (best == null || isNewer(version, best.second)) best = file to version
++        }
++        return best
 +    }
 +
 +    private fun install(activity: Activity, apk: File) {
@@ -6647,8 +6683,32 @@ index 50d9c94..5df6b0b 100644
  
    set bottomNavigationActions(List<AvesNavItem>? newValue) => set(SettingKeys.bottomNavigationActionsKey, newValue?.map((v) => v.toJson()).toList());
  
+diff --git a/lib/widgets/about/about_mobile_page.dart b/lib/widgets/about/about_mobile_page.dart
+index 170b622..e650c82 100644
+--- a/lib/widgets/about/about_mobile_page.dart
++++ b/lib/widgets/about/about_mobile_page.dart
+@@ -34,9 +34,16 @@ class AboutMobilePage extends StatelessWidget {
+                       const Divider(),
+                       const AboutDataUsage(),
+                       const Divider(),
+-                      const AboutCredits(),
+-                      const Divider(),
+-                      const AboutTranslators(),
++                      // Amar Gallery: credits/translators folded away;
++                      // tap to read, nothing removed
++                      const ExpansionTile(
++                        title: Text('Credits / Translators'),
++                        children: [
++                          AboutCredits(),
++                          Divider(),
++                          AboutTranslators(),
++                        ],
++                      ),
+                       const Divider(),
+                     ],
+                   ),
 diff --git a/lib/widgets/about/app_ref.dart b/lib/widgets/about/app_ref.dart
-index 97f921f..14ed658 100644
+index 97f921f..20845f4 100644
 --- a/lib/widgets/about/app_ref.dart
 +++ b/lib/widgets/about/app_ref.dart
 @@ -1,10 +1,12 @@
@@ -6664,12 +6724,30 @@ index 97f921f..14ed658 100644
  import 'package:material_ui/material_ui.dart';
  
  class AppReference extends StatelessWidget {
-@@ -20,6 +22,20 @@ class AppReference extends StatelessWidget {
+@@ -20,6 +22,38 @@ class AppReference extends StatelessWidget {
          children: [
            _buildAvesLine(context),
            const SizedBox(height: 16),
 +          _buildOwnerCard(context),
 +          const SizedBox(height: 12),
++          // Developer identity, tap to open
++          ExpansionTile(
++            title: const Text('Developer'),
++            children: [
++              ListTile(
++                title: const Text('মোঃ মিলন মিয়া'),
++                subtitle: Column(
++                  crossAxisAlignment: CrossAxisAlignment.start,
++                  children: [
++                    const Text('Md. Milon Mia'),
++                    const Text('তাবুক, সৌদি আরবের বাংলাদেশি প্রবাসী'),
++                    const Text(ownerEmail),
++                    Text(ownerPhone),
++                  ],
++                ),
++              ),
++            ],
++          ),
 +          Text(
 +            'Aves Gallery (BSD 3-Clause) ভিত্তিতে তৈরি।',
 +            style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor),
@@ -6685,7 +6763,7 @@ index 97f921f..14ed658 100644
            Wrap(
              alignment: .center,
              spacing: 16,
-@@ -31,6 +47,73 @@ class AppReference extends StatelessWidget {
+@@ -31,6 +65,73 @@ class AppReference extends StatelessWidget {
      );
    }
  
@@ -6759,7 +6837,7 @@ index 97f921f..14ed658 100644
    Widget _buildAvesLine(BuildContext context) {
      final textScaler = MediaQuery.textScalerOf(context);
      final appName = context.l10n.appName;
-@@ -47,9 +130,13 @@ class AppReference extends StatelessWidget {
+@@ -47,9 +148,13 @@ class AppReference extends StatelessWidget {
          AvesLogo(
            size: textScaler.scale(fontSize) * 1.3,
          ),
@@ -6776,7 +6854,7 @@ index 97f921f..14ed658 100644
          ),
          Text(
            device.packageVersion,
-@@ -68,7 +155,7 @@ class AppReference extends StatelessWidget {
+@@ -68,7 +173,7 @@ class AppReference extends StatelessWidget {
            size: 24,
          ),
          text: 'GitHub',
