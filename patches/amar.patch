@@ -65,20 +65,21 @@ index 2918b24..d3e1db4 100644
  </resources>
 \ No newline at end of file
 diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
-index 49f4685..a600d21 100644
+index 49f4685..0319455 100644
 --- a/android/app/src/main/AndroidManifest.xml
 +++ b/android/app/src/main/AndroidManifest.xml
-@@ -51,6 +51,9 @@
+@@ -51,6 +51,10 @@
          tools:ignore="ProtectedPermissions" />
      <!-- to show analysis service progress via notification -->
      <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 +    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
++    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 +    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 +    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
      <!-- to change wallpaper -->
      <uses-permission android:name="android.permission.SET_WALLPAPER" />
      <!-- TODO TLAD [permission] remove when this is fixed: https://github.com/flutter/flutter/issues/42451 -->
-@@ -356,6 +359,23 @@
+@@ -356,6 +360,30 @@
          <meta-data
              android:name="io.flutter.embedding.android.EnableHcpp"
              android:value="true" />
@@ -99,28 +100,108 @@ index 49f4685..a600d21 100644
 +        <receiver
 +            android:name=".ScreenshotDeleteReceiver"
 +            android:exported="false" />
++        <receiver
++            android:name=".ScreenshotGuardBootReceiver"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.BOOT_COMPLETED" />
++            </intent-filter>
++        </receiver>
      </application>
      <!-- Required to query activities that can process text, see:
           https://developer.android.com/training/package-visibility and
 diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt b/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt
-index de6d970..bc32df5 100644
+index de6d970..83496ca 100644
 --- a/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt
 +++ b/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt
-@@ -109,6 +109,8 @@ open class MainActivity : FlutterFragmentActivity() {
+@@ -109,6 +109,16 @@ open class MainActivity : FlutterFragmentActivity() {
  //        )
  
          super.onCreate(savedInstanceState)
 +        ScreenshotGuard.startService(this)
++        if (ScreenshotGuard.isEnabled(this) && !ScreenshotGuard.notificationsAllowed(this) &&
++            Build.VERSION.SDK_INT >= 33
++        ) {
++            try {
++                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 4712)
++            } catch (_: Exception) {
++            }
++        }
 +        UpdateCheck.check(this)
  
          ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { view, windowInsets ->
              val insets = ViewCompat.onApplyWindowInsets(view, windowInsets)
+@@ -178,6 +188,64 @@ open class MainActivity : FlutterFragmentActivity() {
+         MethodChannel(messenger, WallpaperHandler.CHANNEL).setMethodCallHandler(WallpaperHandler(this))
+         // - need Activity
+         MethodChannel(messenger, AppProfileHandler.CHANNEL).setMethodCallHandler(AppProfileHandler(this))
++        MethodChannel(messenger, "amar/screenshot_guard").setMethodCallHandler { call, result ->
++            when (call.method) {
++                "getStatus" -> result.success(ScreenshotGuard.status(this))
++                "setEnabled" -> {
++                    val enabled = call.argument<Boolean>("enabled") ?: true
++                    ScreenshotGuard.setEnabled(this, enabled)
++                    if (enabled && !ScreenshotGuard.notificationsAllowed(this) && Build.VERSION.SDK_INT >= 33) {
++                        try { requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 4712) } catch (_: Exception) {}
++                    }
++                    result.success(ScreenshotGuard.status(this))
++                }
++                "openTrash" -> {
++                    startActivity(Intent(this, ScreenshotGuardActivity::class.java).apply {
++                        putExtra(ScreenshotGuard.EXTRA_MODE, "trash")
++                    })
++                    result.success(null)
++                }
++                "requestNotifications" -> {
++                    if (Build.VERSION.SDK_INT >= 33) {
++                        try { requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 4712) } catch (_: Exception) {}
++                    }
++                    result.success(null)
++                }
++                "openFullScreenSettings" -> {
++                    try {
++                        if (Build.VERSION.SDK_INT >= 34) {
++                            startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply {
++                                data = Uri.parse("package:$packageName")
++                            })
++                        }
++                    } catch (_: Exception) {
++                        try {
++                            startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
++                                data = Uri.parse("package:$packageName")
++                            })
++                        } catch (_: Exception) {}
++                    }
++                    result.success(null)
++                }
++                "openNotificationSettings" -> {
++                    try {
++                        startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
++                            putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
++                        })
++                    } catch (_: Exception) {}
++                    result.success(null)
++                }
++                "openAppSettings" -> {
++                    try {
++                        startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
++                            data = Uri.parse("package:$packageName")
++                        })
++                    } catch (_: Exception) {}
++                    result.success(null)
++                }
++                else -> result.notImplemented()
++            }
++        }
+         MethodChannel(messenger, WindowHandler.CHANNEL).setMethodCallHandler(ActivityWindowHandler(this))
+ 
+         // result streaming: dart -> platform ->->-> dart
 diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/ScreenshotGuard.kt b/android/app/src/main/kotlin/deckers/thibault/aves/ScreenshotGuard.kt
 new file mode 100644
-index 0000000..cc51426
+index 0000000..e74603b
 --- /dev/null
 +++ b/android/app/src/main/kotlin/deckers/thibault/aves/ScreenshotGuard.kt
-@@ -0,0 +1,341 @@
+@@ -0,0 +1,406 @@
 +package deckers.thibault.aves
 +
 +// Screenshot Guard (ScreenSweep-style), added for Amar Gallery.
@@ -141,6 +222,7 @@ index 0000000..cc51426
 +import android.content.Intent
 +import android.database.ContentObserver
 +import android.net.Uri
++import android.content.pm.PackageManager
 +import android.content.pm.ServiceInfo
 +import android.os.Build
 +import android.os.Bundle
@@ -176,6 +258,35 @@ index 0000000..cc51426
 +        "৭ দিন পর মুছবে" to 10080L,
 +        "৩০ দিন পর মুছবে" to 43200L,
 +        "মুছবে না, রেখে দাও" to -1L,
++    )
++
++    fun notificationsAllowed(context: Context): Boolean {
++        val nm = context.getSystemService(NotificationManager::class.java)
++        if (nm != null && !nm.areNotificationsEnabled()) return false
++        if (Build.VERSION.SDK_INT >= 33 &&
++            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
++        ) return false
++        return true
++    }
++
++    fun canUseFullScreenIntent(context: Context): Boolean {
++        if (Build.VERSION.SDK_INT < 34) return true
++        val nm = context.getSystemService(NotificationManager::class.java) ?: return false
++        return nm.canUseFullScreenIntent()
++    }
++
++    fun mediaPermissionGranted(context: Context): Boolean {
++        if (Build.VERSION.SDK_INT >= 33) {
++            return context.checkSelfPermission(android.Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED
++        }
++        return context.checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
++    }
++
++    fun status(context: Context): Map<String, Boolean> = mapOf(
++        "enabled" to isEnabled(context),
++        "notifications" to notificationsAllowed(context),
++        "fullScreen" to canUseFullScreenIntent(context),
++        "media" to mediaPermissionGranted(context),
 +    )
 +
 +    fun isEnabled(context: Context): Boolean =
@@ -272,6 +383,7 @@ index 0000000..cc51426
 +class ScreenshotGuardService : Service() {
 +    private var observer: ContentObserver? = null
 +    private var lastId = -1L
++    private var lastAddedSec = 0L
 +
 +    override fun onBind(intent: Intent?): IBinder? = null
 +
@@ -314,14 +426,23 @@ index 0000000..cc51426
 +
 +    private fun latestScreenshotId(): Long {
 +        var id = -1L
-+        val projection = arrayOf(MediaStore.Images.Media._ID)
-+        val selection = "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ? OR ${MediaStore.Images.Media.DATA} LIKE ?"
-+        val args = arrayOf("%Screenshots%", "%Screenshots%")
++        val projection = arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DATE_ADDED)
++        val selection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
++            "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ? OR ${MediaStore.Images.Media.BUCKET_DISPLAY_NAME} = ?"
++        } else {
++            "${MediaStore.Images.Media.BUCKET_DISPLAY_NAME} = ? OR ${MediaStore.Images.Media.BUCKET_DISPLAY_NAME} = ?"
++        }
++        val args = arrayOf("%Screenshots%", "Screenshots")
 +        try {
 +            contentResolver.query(
 +                MediaStore.Images.Media.EXTERNAL_CONTENT_URI, projection, selection, args,
 +                "${MediaStore.Images.Media.DATE_ADDED} DESC"
-+            )?.use { c -> if (c.moveToFirst()) id = c.getLong(0) }
++            )?.use { c ->
++                if (c.moveToFirst()) {
++                    id = c.getLong(0)
++                    lastAddedSec = c.getLong(1)
++                }
++            }
 +        } catch (_: Exception) {
 +        }
 +        return id
@@ -330,12 +451,24 @@ index 0000000..cc51426
 +    private fun checkNewScreenshot() {
 +        val id = latestScreenshotId()
 +        if (id <= 0 || id == lastId) return
++        // ignore old screenshots surfacing after permission changes
++        if (lastAddedSec > 0 && System.currentTimeMillis() / 1000 - lastAddedSec > 180) {
++            lastId = id
++            return
++        }
 +        lastId = id
 +        val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
 +        // Full-screen intent notification shows the popup activity.
 +        val popupIntent = Intent(this, ScreenshotGuardActivity::class.java).apply {
 +            putExtra(ScreenshotGuard.EXTRA_URI, uri.toString())
++            putExtra("notif_id", id.toInt())
 +            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
++        }
++        // If full-screen intent is not granted (Android 14+ default for
++        // non-calling apps), try opening directly; the notification below
++        // remains as fallback and is cancelled when the popup opens.
++        if (!ScreenshotGuard.canUseFullScreenIntent(this)) {
++            try { startActivity(popupIntent) } catch (_: Exception) {}
 +        }
 +        val pi = PendingIntent.getActivity(
 +            this, id.toInt(), popupIntent,
@@ -357,6 +490,7 @@ index 0000000..cc51426
 +            .setFullScreenIntent(pi, true)
 +            .setContentIntent(pi)
 +            .setAutoCancel(true)
++            .setTimeoutAfter(120_000)
 +            .build()
 +        nm.notify(id.toInt(), notification)
 +    }
@@ -380,6 +514,10 @@ index 0000000..cc51426
 +class ScreenshotGuardActivity : Activity() {
 +    override fun onCreate(savedInstanceState: Bundle?) {
 +        super.onCreate(savedInstanceState)
++        val notifId = intent.getIntExtra("notif_id", -1)
++        if (notifId >= 0) {
++            try { getSystemService(NotificationManager::class.java)?.cancel(notifId) } catch (_: Exception) {}
++        }
 +        val mode = intent.getStringExtra(ScreenshotGuard.EXTRA_MODE)
 +        if (mode == "trash") showTrash() else showPopup()
 +    }
@@ -460,6 +598,14 @@ index 0000000..cc51426
 +            setOnClickListener { finish() }
 +        })
 +        setContentView(ScrollView(this).apply { addView(layout) })
++    }
++}
++
++class ScreenshotGuardBootReceiver : BroadcastReceiver() {
++    override fun onReceive(context: Context, intent: Intent) {
++        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
++            ScreenshotGuard.startService(context)
++        }
 +    }
 +}
 diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/UpdateCheck.kt b/android/app/src/main/kotlin/deckers/thibault/aves/UpdateCheck.kt
@@ -8519,6 +8665,49 @@ eR&%fB^#23QhjAd~vyIjO0000<MNUMnLSTY8G@HZ#
 literal 0
 HcmV?d00001
 
+diff --git a/assets/terms.md b/assets/terms.md
+index dee3479..05fccdf 100644
+--- a/assets/terms.md
++++ b/assets/terms.md
+@@ -1,6 +1,6 @@
+ ## Terms of Service
+ 
+-“Aves Gallery” is an open-source gallery and metadata explorer app allowing you to access and manage your local photos and videos.
++“Amar Gallery” is a gallery and metadata explorer app allowing you to access and manage your local photos and videos.
+ 
+ The app is designed for legal, authorized and acceptable purposes.
+ 
+@@ -20,6 +20,6 @@ __Optionally, with your consent, the app collects anonymous error and diagnostic
+ 
+ Developer: Thibault Deckers
+ 
+-Email: [gallery.aves@gmail.com](mailto:gallery.aves@gmail.com)
++Email: [milon2526@gmail.com](mailto:milon2526@gmail.com)
+ 
+-Website: [https://github.com/deckerst/aves](https://github.com/deckerst/aves)
++Website: [https://github.com/Milon2526/amar-gallery](https://github.com/Milon2526/amar-gallery)
+diff --git a/assets/terms.txt b/assets/terms.txt
+index dc24a33..072578b 100644
+--- a/assets/terms.txt
++++ b/assets/terms.txt
+@@ -1,7 +1,7 @@
+ Terms of Service
+ ================
+ 
+-“Aves Gallery” is an open-source gallery and metadata explorer app allowing you to access and manage your local photos and videos.
++“Amar Gallery” is a gallery and metadata explorer app allowing you to access and manage your local photos and videos.
+ 
+ The app is designed for legal, authorized and acceptable purposes.
+ 
+@@ -30,6 +30,6 @@ Contact
+ 
+ Developer: Thibault Deckers
+ 
+-Email: gallery.aves@gmail.com
++Email: milon2526@gmail.com
+ 
+-Website: https://github.com/deckerst/aves
++Website: https://github.com/Milon2526/amar-gallery
 diff --git a/lib/l10n/app_ar.arb b/lib/l10n/app_ar.arb
 index 0fc33ba..2ab06af 100644
 --- a/lib/l10n/app_ar.arb
@@ -9502,34 +9691,106 @@ index 5dc503a..cf5661e 100644
      );
  
 diff --git a/lib/widgets/about/app_ref.dart b/lib/widgets/about/app_ref.dart
-index 97f921f..f05c037 100644
+index 97f921f..647a2df 100644
 --- a/lib/widgets/about/app_ref.dart
 +++ b/lib/widgets/about/app_ref.dart
-@@ -19,6 +19,23 @@ class AppReference extends StatelessWidget {
-       child: Column(
+@@ -1,4 +1,5 @@
+ import 'package:aves/model/device.dart';
++import 'package:aves/widgets/aves_app.dart';
+ import 'package:aves/theme/icons.dart';
+ import 'package:aves/theme/styles.dart';
+ import 'package:aves/widgets/about/policy_page.dart';
+@@ -20,6 +21,14 @@ class AppReference extends StatelessWidget {
          children: [
            _buildAvesLine(context),
-+          const SizedBox(height: 12),
-+          const Text(
-+            'মালিক ও উদ্ভাবক: মোঃ মিলন মিয়া',
-+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-+            textAlign: TextAlign.center,
-+          ),
-+          const SizedBox(height: 4),
-+          const Text(
-+            'Owner & creator: Md. Milon Mia',
-+            textAlign: TextAlign.center,
-+          ),
-+          const SizedBox(height: 4),
-+          const Text(
-+            'Amar Gallery — Aves Gallery (BSD 3-Clause) ভিত্তিতে তৈরি, '
-+            'আসল লেখকের নাম ও লাইসেন্স রাখা হয়েছে।',
-+            textAlign: TextAlign.center,
-+          ),
            const SizedBox(height: 16),
++          _buildOwnerCard(context),
++          const SizedBox(height: 12),
++          Text(
++            'Aves Gallery (BSD 3-Clause) ভিত্তিতে তৈরি।',
++            style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor),
++            textAlign: TextAlign.center,
++          ),
++          const SizedBox(height: 16),
            Wrap(
              alignment: .center,
-@@ -68,7 +85,7 @@ class AppReference extends StatelessWidget {
+             spacing: 16,
+@@ -31,6 +40,74 @@ class AppReference extends StatelessWidget {
+     );
+   }
+ 
++
++  // Owner contact. Phone number to be filled in when the owner provides it;
++  // the row stays hidden while empty.
++  static const ownerEmail = 'milon2526@gmail.com';
++  static const ownerPhone = '';
++
++  Widget _buildOwnerCard(BuildContext context) {
++    return Container(
++      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
++      decoration: BoxDecoration(
++        gradient: const LinearGradient(
++          colors: [Color(0xFF121734), Color(0xFF3B2E7A)],
++          begin: Alignment.topLeft,
++          end: Alignment.bottomRight,
++        ),
++        borderRadius: BorderRadius.circular(20),
++        border: Border.all(color: const Color(0xFFFFC107), width: 1.5),
++      ),
++      child: Column(
++        mainAxisSize: MainAxisSize.min,
++        children: [
++          const Text(
++            'মালিক ও উদ্ভাবক',
++            style: TextStyle(color: Color(0xFFFFC107), fontSize: 13, letterSpacing: 2),
++            textAlign: TextAlign.center,
++          ),
++          const SizedBox(height: 6),
++          const Text(
++            'মোঃ মিলন মিয়া',
++            style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold),
++            textAlign: TextAlign.center,
++          ),
++          const Text(
++            'Md. Milon Mia',
++            style: TextStyle(color: Colors.white70, fontSize: 14),
++            textAlign: TextAlign.center,
++          ),
++          const SizedBox(height: 10),
++          InkWell(
++            onTap: () => AvesApp.launchUrl('mailto:$ownerEmail'),
++            child: const Row(
++              mainAxisSize: MainAxisSize.min,
++              children: [
++                Icon(Icons.email_outlined, color: Color(0xFFFFC107), size: 18),
++                SizedBox(width: 6),
++                Text(ownerEmail, style: TextStyle(color: Colors.white, fontSize: 15)),
++              ],
++            ),
++          ),
++          if (ownerPhone.isNotEmpty) ...[
++            const SizedBox(height: 6),
++            InkWell(
++              onTap: () => AvesApp.launchUrl('tel:$ownerPhone'),
++              child: const Row(
++                mainAxisSize: MainAxisSize.min,
++                children: [
++                  Icon(Icons.phone_outlined, color: Color(0xFFFFC107), size: 18),
++                  SizedBox(width: 6),
++                  Text(ownerPhone, style: TextStyle(color: Colors.white, fontSize: 15)),
++                ],
++              ),
++            ),
++          ],
++        ],
++      ),
++    );
++  }
++
+   Widget _buildAvesLine(BuildContext context) {
+     final textScaler = MediaQuery.textScalerOf(context);
+     final appName = context.l10n.appName;
+@@ -68,7 +145,7 @@ class AppReference extends StatelessWidget {
            size: 24,
          ),
          text: 'GitHub',
@@ -10008,8 +10269,201 @@ index 0000000..bc77081
 +    );
 +  }
 +}
+diff --git a/lib/widgets/settings/screenshot_guard/screenshot_guard.dart b/lib/widgets/settings/screenshot_guard/screenshot_guard.dart
+new file mode 100644
+index 0000000..17ef1ef
+--- /dev/null
++++ b/lib/widgets/settings/screenshot_guard/screenshot_guard.dart
+@@ -0,0 +1,167 @@
++import 'dart:async';
++
++import 'package:aves/theme/colors.dart';
++import 'package:aves/widgets/settings/common/tile_leading.dart';
++import 'package:aves/widgets/settings/settings_definition.dart';
++import 'package:flutter/services.dart';
++import 'package:material_ui/material_ui.dart';
++import 'package:provider/provider.dart';
++
++// Screenshot Guard (Amar Gallery): screenshot popup keep/delete option.
++// Native side: ScreenshotGuard.kt, channel below.
++const _channel = MethodChannel('amar/screenshot_guard');
++
++Future<Map<String, bool>> _status() async {
++  try {
++    final v = await _channel.invokeMapMethod<String, bool>('getStatus');
++    return v ?? {};
++  } catch (_) {
++    return {};
++  }
++}
++
++class ScreenshotGuardSection extends SettingsSection {
++  @override
++  String get key => 'screenshot_guard';
++
++  @override
++  Widget icon(BuildContext context) => SettingsTileLeading(
++        icon: Icons.screenshot_monitor_outlined,
++        color: context.select<AvesColorsData, Color>((v) => v.privacy),
++      );
++
++  @override
++  String title(BuildContext context) => 'Screenshot Guard';
++
++  @override
++  Future<List<SettingsTile>> tiles(BuildContext context) async => [
++        SettingsTileScreenshotGuard(),
++      ];
++}
++
++class SettingsTileScreenshotGuard extends SettingsTile {
++  @override
++  List<String> get settingKeys => ['screenshot_guard'];
++
++  @override
++  String title(BuildContext context) => 'Screenshot Guard';
++
++  @override
++  Widget build(BuildContext context) => const _ScreenshotGuardTiles();
++}
++
++class _ScreenshotGuardTiles extends StatefulWidget {
++  const new();
++
++  @override
++  State<_ScreenshotGuardTiles> createState() => _ScreenshotGuardTilesState();
++}
++
++class _ScreenshotGuardTilesState extends State<_ScreenshotGuardTiles> with WidgetsBindingObserver {
++  Map<String, bool> _s = {};
++
++  @override
++  void initState() {
++    super.initState();
++    WidgetsBinding.instance.addObserver(this);
++    unawaited(_refresh());
++  }
++
++  @override
++  void dispose() {
++    WidgetsBinding.instance.removeObserver(this);
++    super.dispose();
++  }
++
++  @override
++  void didChangeAppLifecycleState(AppLifecycleState state) {
++    if (state == AppLifecycleState.resumed) _refresh();
++  }
++
++  Future<void> _refresh() async {
++    final v = await _status();
++    if (mounted) setState(() => _s = v);
++  }
++
++  Widget _permTile({
++    required String title,
++    required bool ok,
++    required String okText,
++    required String fixText,
++    required String method,
++  }) {
++    return ListTile(
++      leading: Icon(
++        ok ? Icons.check_circle : Icons.error_outline,
++        color: ok ? Colors.green : Colors.orange,
++      ),
++      title: Text(title),
++      subtitle: Text(ok ? okText : fixText),
++      trailing: ok ? null : const Icon(Icons.chevron_right),
++      onTap: ok
++          ? null
++          : () async {
++              try {
++                await _channel.invokeMethod(method);
++              } catch (_) {}
++              await Future<void>.delayed(const Duration(milliseconds: 600));
++              unawaited(_refresh());
++            },
++    );
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final enabled = _s['enabled'] ?? true;
++    return Column(
++      children: [
++        SwitchListTile(
++          value: enabled,
++          onChanged: (v) async {
++            try {
++              final r = await _channel.invokeMapMethod<String, bool>('setEnabled', {'enabled': v});
++              if (mounted && r != null) setState(() => _s = r);
++            } catch (_) {}
++            unawaited(_refresh());
++          },
++          title: const Text('স্ক্রিনশট নিলে জিজ্ঞেস করবে'),
++          subtitle: const Text('Screenshot Guard চালু/বন্ধ — রাখবে নাকি মুছবে, কতক্ষণ পর মুছবে'),
++        ),
++        if (enabled) ...[
++          _permTile(
++            title: 'Notification অনুমতি',
++            ok: _s['notifications'] ?? false,
++            okText: 'ঠিক আছে ✓',
++            fixText: 'বন্ধ আছে — চাপ দিয়ে চালু করো, নইলে popup আসবে না',
++            method: 'requestNotifications',
++          ),
++          _permTile(
++            title: 'Full-screen popup অনুমতি',
++            ok: _s['fullScreen'] ?? false,
++            okText: 'ঠিক আছে ✓',
++            fixText: 'বন্ধ আছে — চাপ দিয়ে চালু করো, নইলে popup ভেসে উঠবে না',
++            method: 'openFullScreenSettings',
++          ),
++          _permTile(
++            title: 'ছবি দেখার অনুমতি',
++            ok: _s['media'] ?? false,
++            okText: 'ঠিক আছে ✓',
++            fixText: 'সব ছবির অনুমতি দাও, নইলে স্ক্রিনশট ধরা পড়বে না',
++            method: 'openAppSettings',
++          ),
++          ListTile(
++            leading: const Icon(Icons.delete_outline),
++            title: const Text('ট্র্যাশের স্ক্রিনশট'),
++            subtitle: const Text('মুছে যাওয়া স্ক্রিনশট ফেরত আনো'),
++            trailing: const Icon(Icons.chevron_right),
++            onTap: () async {
++              try {
++                await _channel.invokeMethod('openTrash');
++              } catch (_) {}
++            },
++          ),
++        ],
++      ],
++    );
++  }
++}
+diff --git a/lib/widgets/settings/settings_page.dart b/lib/widgets/settings/settings_page.dart
+index e2ca72b..a37c848 100644
+--- a/lib/widgets/settings/settings_page.dart
++++ b/lib/widgets/settings/settings_page.dart
+@@ -6,6 +6,7 @@ import 'package:aves/widgets/settings/display/display.dart';
+ import 'package:aves/widgets/settings/language/language.dart';
+ import 'package:aves/widgets/settings/navigation/navigation.dart';
+ import 'package:aves/widgets/settings/privacy/privacy.dart';
++import 'package:aves/widgets/settings/screenshot_guard/screenshot_guard.dart';
+ import 'package:aves/widgets/settings/settings_definition.dart';
+ import 'package:aves/widgets/settings/settings_mobile_page.dart';
+ import 'package:aves/widgets/settings/settings_tv_page.dart';
+@@ -21,6 +22,7 @@ class SettingsPage extends StatelessWidget {
+   static const routeName = '/settings';
+ 
+   static final List<SettingsSection> sections = [
++    ScreenshotGuardSection(),
+     NavigationSection(),
+     ThumbnailsSection(),
+     ViewerSection(),
 diff --git a/pubspec.yaml b/pubspec.yaml
-index 8384c34..14d405c 100644
+index 8384c34..4c6e3fb 100644
 --- a/pubspec.yaml
 +++ b/pubspec.yaml
 @@ -8,12 +8,12 @@ publish_to: none
@@ -10017,7 +10471,7 @@ index 8384c34..14d405c 100644
  # - edit Play Store changelog: /whatsnew/whatsnew-en-US
  # - run `scripts/apply_version_bump.sh`
 -version: 1.15.14+188
-+version: 13.3.0+134
++version: 13.4.0+135
  
  environment:
    # this project bundles Flutter SDK via `flutter_wrapper`

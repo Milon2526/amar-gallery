@@ -9,7 +9,7 @@ Screenshot Guard ফিচারসহ। আসল লেখকের নাম
 
 - App name: Amar Gallery
 - Package: com.milon.amargallery
-- Version: 13.3.0 (134)
+- Version: 13.4.0 (135)
 - Upstream base: deckerst/aves @ d9cf3ea321772c01a1049d02e2c6016b6e497018 (v1.15.14 libre)
 
 ## ডাউনলোড ও আপডেট
