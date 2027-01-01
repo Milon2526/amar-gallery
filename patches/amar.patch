@@ -6708,7 +6708,7 @@ index 170b622..e650c82 100644
                      ],
                    ),
 diff --git a/lib/widgets/about/app_ref.dart b/lib/widgets/about/app_ref.dart
-index 97f921f..f6dc55e 100644
+index 97f921f..da41983 100644
 --- a/lib/widgets/about/app_ref.dart
 +++ b/lib/widgets/about/app_ref.dart
 @@ -1,10 +1,12 @@
@@ -6741,7 +6741,7 @@ index 97f921f..f6dc55e 100644
 +                  children: [
 +                    const Text('Md. Milon Mia'),
 +                    const Text('তাবুক, সৌদি আরবের বাংলাদেশি প্রবাসী'),
-+                    const Text('নিয়ামত উল্লাপাড়া, শাহবাজপুর ইউনিয়ন, সরাইল থানা'),
++                    const Text('নিয়ামত উল্লাপাড়া, শাহবাজপুর ইউনিয়ন, সরাইল থানা, জেলা ব্রাহ্মণবাড়িয়া'),
 +                    const Text(ownerEmail),
 +                    Text(ownerPhone),
 +                  ],
