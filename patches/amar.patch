@@ -6600,7 +6600,7 @@ index 5dc503a..cf5661e 100644
      );
  
 diff --git a/lib/widgets/about/app_ref.dart b/lib/widgets/about/app_ref.dart
-index 97f921f..849015f 100644
+index 97f921f..14ed658 100644
 --- a/lib/widgets/about/app_ref.dart
 +++ b/lib/widgets/about/app_ref.dart
 @@ -1,10 +1,12 @@
@@ -6644,7 +6644,7 @@ index 97f921f..849015f 100644
 +  // Owner contact. Phone number to be filled in when the owner provides it;
 +  // the row stays hidden while empty.
 +  static const ownerEmail = 'milon2526@gmail.com';
-+  static const ownerPhone = '';
++  static const ownerPhone = '0573252800';
 +
 +  Widget _buildOwnerCard(BuildContext context) {
 +    return Container(
