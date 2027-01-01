@@ -13,7 +13,7 @@ Gmail লগইন + Drive ব্যাকআপ এখনো চালু হ�
 
 - App name: Amar Gallery
 - Package: com.milon.amargallery
-- Version: 13.12.0 (144)
+- Version: 13.12.1 (145)
 - Upstream base: deckerst/aves @ d9cf3ea321772c01a1049d02e2c6016b6e497018 (v1.15.14 libre)
 
 ## ডাউনলোড ও আপডেট
