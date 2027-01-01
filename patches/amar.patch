@@ -1,5 +1,5 @@
 diff --git a/android/app/build.gradle.kts b/android/app/build.gradle.kts
-index fa86f05..5d7da29 100644
+index fa86f05..e63871a 100644
 --- a/android/app/build.gradle.kts
 +++ b/android/app/build.gradle.kts
 @@ -61,7 +61,7 @@ android {
@@ -19,6 +19,15 @@ index fa86f05..5d7da29 100644
 +            // applicationIdSuffix removed for Amar Gallery
          }
      }
+ 
+@@ -244,6 +244,8 @@ dependencies {
+     implementation(libs.metadata.extractor)
+     implementation(libs.glide)
+     implementation(libs.google.material)
++    // Amar Gallery OCR: model comes from Play services, keeps APK small
++    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
+     // SLF4J implementation for `mp4parser`
+     implementation(libs.slf4j)
  
 diff --git a/android/app/src/debug/res/values/strings.xml b/android/app/src/debug/res/values/strings.xml
 index e5c92d3..d3e1db4 100644
@@ -65,7 +74,7 @@ index 2918b24..d3e1db4 100644
  </resources>
 \ No newline at end of file
 diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
-index 49f4685..1d3a171 100644
+index 49f4685..97a174b 100644
 --- a/android/app/src/main/AndroidManifest.xml
 +++ b/android/app/src/main/AndroidManifest.xml
 @@ -45,12 +45,18 @@
@@ -87,7 +96,18 @@ index 49f4685..1d3a171 100644
      <!-- to change wallpaper -->
      <uses-permission android:name="android.permission.SET_WALLPAPER" />
      <!-- TODO TLAD [permission] remove when this is fixed: https://github.com/flutter/flutter/issues/42451 -->
-@@ -356,6 +362,30 @@
+@@ -344,6 +350,10 @@
+         <meta-data
+             android:name="firebase_crashlytics_collection_enabled"
+             android:value="false" />
++        <!-- Amar Gallery OCR: Play services downloads the text model -->
++        <meta-data
++            android:name="com.google.mlkit.vision.DEPENDENCIES"
++            android:value="ocr" />
+         <!-- Don't delete the meta-data below.
+              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
+         <meta-data
+@@ -356,6 +366,30 @@
          <meta-data
              android:name="io.flutter.embedding.android.EnableHcpp"
              android:value="true" />
@@ -118,8 +138,475 @@ index 49f4685..1d3a171 100644
      </application>
      <!-- Required to query activities that can process text, see:
           https://developer.android.com/training/package-visibility and
+diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/AmarTools.kt b/android/app/src/main/kotlin/deckers/thibault/aves/AmarTools.kt
+new file mode 100644
+index 0000000..02d14d3
+--- /dev/null
++++ b/android/app/src/main/kotlin/deckers/thibault/aves/AmarTools.kt
+@@ -0,0 +1,461 @@
++package deckers.thibault.aves
++
++import android.app.Activity
++import android.content.ContentUris
++import android.content.ContentValues
++import android.content.Intent
++import android.graphics.BitmapFactory
++import android.graphics.Paint
++import android.graphics.RectF
++import android.graphics.pdf.PdfDocument
++import android.media.MediaExtractor
++import android.media.MediaFormat
++import android.media.MediaMetadataRetriever
++import android.media.MediaMuxer
++import android.net.Uri
++import android.os.Build
++import android.os.Environment
++import android.provider.MediaStore
++import android.provider.OpenableColumns
++import com.google.android.gms.tasks.Tasks
++import com.google.mlkit.vision.common.InputImage
++import com.google.mlkit.vision.text.TextRecognition
++import com.google.mlkit.vision.text.latin.TextRecognizerOptions
++import io.flutter.plugin.common.MethodCall
++import io.flutter.plugin.common.MethodChannel
++import java.io.File
++import java.nio.ByteBuffer
++
++// Amar Gallery tools: private vault storage, duplicate scan, collage/PDF
++// helpers, video trim and OCR. Kept dependency-light to keep the APK small;
++// OCR uses the Play services ML Kit model (downloaded by Play services,
++// not bundled in the APK).
++object AmarTools {
++    const val CHANNEL = "amar/tools"
++    private const val REQ_PICK_IMAGES = 7701
++    private const val REQ_PICK_VIDEO = 7702
++    private const val REQ_TRASH = 7703
++
++    private var pendingPick: MethodChannel.Result? = null
++    private var pendingTrash: MethodChannel.Result? = null
++
++    fun handle(activity: Activity, call: MethodCall, result: MethodChannel.Result) {
++        when (call.method) {
++            "pickImages" -> {
++                pendingPick = result
++                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
++                    type = "image/*"
++                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
++                    addCategory(Intent.CATEGORY_OPENABLE)
++                }
++                @Suppress("DEPRECATION")
++                activity.startActivityForResult(intent, REQ_PICK_IMAGES)
++            }
++            "pickVideo" -> {
++                pendingPick = result
++                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
++                    type = "video/*"
++                    addCategory(Intent.CATEGORY_OPENABLE)
++                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
++                }
++                @Suppress("DEPRECATION")
++                activity.startActivityForResult(intent, REQ_PICK_VIDEO)
++            }
++            "duplicates" -> Thread {
++                try {
++                    val groups = scanDuplicates(activity)
++                    activity.runOnUiThread { result.success(groups) }
++                } catch (e: Exception) {
++                    activity.runOnUiThread { result.error("dup_failed", e.message, null) }
++                }
++            }.start()
++            "trashUris" -> {
++                val uris = (call.argument<List<String>>("uris") ?: emptyList()).map { Uri.parse(it) }
++                if (Build.VERSION.SDK_INT < 30 || uris.isEmpty()) {
++                    result.success(false)
++                } else {
++                    try {
++                        pendingTrash = result
++                        val pending = MediaStore.createTrashRequest(activity.contentResolver, uris, true)
++                        @Suppress("DEPRECATION")
++                        activity.startIntentSenderForResult(pending.intentSender, REQ_TRASH, null, 0, 0, 0)
++                    } catch (e: Exception) {
++                        pendingTrash = null
++                        result.error("trash_failed", e.message, null)
++                    }
++                }
++            }
++            "trimVideo" -> {
++                val uri = call.argument<String>("uri")
++                val startMs = (call.argument<Number>("startMs") ?: 0).toLong()
++                val endMs = (call.argument<Number>("endMs") ?: 0).toLong()
++                if (uri == null) {
++                    result.error("no_uri", "No video", null)
++                } else {
++                    Thread {
++                        try {
++                            val out = trimVideo(activity, Uri.parse(uri), startMs, endMs)
++                            activity.runOnUiThread { result.success(out) }
++                        } catch (e: Exception) {
++                            activity.runOnUiThread { result.error("trim_failed", e.message, null) }
++                        }
++                    }.start()
++                }
++            }
++            "makePdf" -> {
++                val paths = call.argument<List<String>>("paths") ?: emptyList()
++                Thread {
++                    try {
++                        val out = makePdf(activity, paths)
++                        activity.runOnUiThread { result.success(out) }
++                    } catch (e: Exception) {
++                        activity.runOnUiThread { result.error("pdf_failed", e.message, null) }
++                    }
++                }.start()
++            }
++            "ocr" -> {
++                val path = call.argument<String>("path")
++                if (path == null) {
++                    result.error("no_path", "No image", null)
++                } else {
++                    Thread {
++                        try {
++                            val bitmap = BitmapFactory.decodeFile(path)
++                                ?: throw IllegalStateException("decode failed")
++                            val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
++                            val text = Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap, 0)))
++                            recognizer.close()
++                            activity.runOnUiThread { result.success(text.text) }
++                        } catch (e: Exception) {
++                            activity.runOnUiThread { result.error("ocr_failed", e.message, null) }
++                        }
++                    }.start()
++                }
++            }
++            "vaultImport" -> {
++                val path = call.argument<String>("path")
++                Thread {
++                    try {
++                        val src = File(path ?: throw IllegalStateException("no path"))
++                        val dir = vaultDir(activity)
++                        var dest = File(dir, src.name)
++                        var i = 1
++                        while (dest.exists()) {
++                            dest = File(dir, "${src.nameWithoutExtension}_$i.${src.extension}")
++                            i++
++                        }
++                        src.copyTo(dest)
++                        activity.runOnUiThread { result.success(dest.absolutePath) }
++                    } catch (e: Exception) {
++                        activity.runOnUiThread { result.error("vault_failed", e.message, null) }
++                    }
++                }.start()
++            }
++            "vaultList" -> {
++                val files = vaultDir(activity).listFiles()
++                    ?.filter { it.isFile }
++                    ?.sortedByDescending { it.lastModified() }
++                    ?.map { it.absolutePath } ?: emptyList()
++                result.success(files)
++            }
++            "vaultDelete" -> {
++                val path = call.argument<String>("path")
++                result.success(path != null && File(path).delete())
++            }
++            "vaultExport" -> {
++                val path = call.argument<String>("path")
++                Thread {
++                    try {
++                        val file = File(path ?: throw IllegalStateException("no path"))
++                        val uri = saveToPictures(activity, file)
++                        file.delete()
++                        activity.runOnUiThread { result.success(uri) }
++                    } catch (e: Exception) {
++                        activity.runOnUiThread { result.error("export_failed", e.message, null) }
++                    }
++                }.start()
++            }
++            else -> result.notImplemented()
++        }
++    }
++
++    fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?): Boolean {
++        when (requestCode) {
++            REQ_PICK_IMAGES -> {
++                val result = pendingPick ?: return true
++                pendingPick = null
++                if (resultCode != Activity.RESULT_OK || data == null) {
++                    result.success(emptyList<String>())
++                    return true
++                }
++                val uris = mutableListOf<Uri>()
++                data.clipData?.let { clip ->
++                    for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri)
++                }
++                if (uris.isEmpty()) data.data?.let { uris.add(it) }
++                Thread {
++                    val paths = uris.mapNotNull { copyToCache(activity, it) }
++                    activity.runOnUiThread { result.success(paths) }
++                }.start()
++                return true
++            }
++            REQ_PICK_VIDEO -> {
++                val result = pendingPick ?: return true
++                pendingPick = null
++                val uri = if (resultCode == Activity.RESULT_OK) data?.data else null
++                if (uri == null) {
++                    result.success(null)
++                    return true
++                }
++                try {
++                    activity.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
++                } catch (_: Exception) {}
++                Thread {
++                    var durationMs = 0L
++                    var name = "video"
++                    try {
++                        val retriever = MediaMetadataRetriever()
++                        retriever.setDataSource(activity, uri)
++                        durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
++                        retriever.release()
++                    } catch (_: Exception) {}
++                    try {
++                        activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
++                            if (c.moveToFirst()) name = c.getString(0) ?: name
++                        }
++                    } catch (_: Exception) {}
++                    activity.runOnUiThread {
++                        result.success(mapOf("uri" to uri.toString(), "durationMs" to durationMs, "name" to name))
++                    }
++                }.start()
++                return true
++            }
++            REQ_TRASH -> {
++                val result = pendingTrash ?: return true
++                pendingTrash = null
++                result.success(resultCode == Activity.RESULT_OK)
++                return true
++            }
++        }
++        return false
++    }
++
++    private fun vaultDir(activity: Activity): File =
++        File(activity.filesDir, "amar_vault").apply { mkdirs() }
++
++    private fun copyToCache(activity: Activity, uri: Uri): String? {
++        return try {
++            var name = "amar_pick_${System.currentTimeMillis()}.jpg"
++            activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
++                if (c.moveToFirst()) c.getString(0)?.let { name = it }
++            }
++            val dest = File(activity.cacheDir, "amar_picks").apply { mkdirs() }
++            var file = File(dest, name)
++            var i = 1
++            while (file.exists()) {
++                file = File(dest, "${file.nameWithoutExtension}_$i.${file.extension}")
++                i++
++            }
++            activity.contentResolver.openInputStream(uri)?.use { input ->
++                file.outputStream().use { input.copyTo(it) }
++            } ?: return null
++            file.absolutePath
++        } catch (_: Exception) {
++            null
++        }
++    }
++
++    private fun scanDuplicates(activity: Activity): List<Map<String, Any>> {
++        val projection = arrayOf(
++            MediaStore.Images.Media._ID,
++            MediaStore.Images.Media.DISPLAY_NAME,
++            MediaStore.Images.Media.SIZE,
++            MediaStore.Images.Media.DATE_MODIFIED,
++        )
++        val bySize = mutableMapOf<Long, MutableList<Map<String, Any>>>()
++        activity.contentResolver.query(
++            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
++            projection, null, null,
++            MediaStore.Images.Media.DATE_MODIFIED + " DESC",
++        )?.use { c ->
++            val idCol = c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
++            val nameCol = c.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
++            val sizeCol = c.getColumnIndexOrThrow(MediaStore.Images.Media.SIZE)
++            while (c.moveToNext()) {
++                val size = c.getLong(sizeCol)
++                if (size <= 0) continue
++                val id = c.getLong(idCol)
++                val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
++                bySize.getOrPut(size) { mutableListOf() }.add(
++                    mapOf(
++                        "uri" to uri.toString(),
++                        "name" to (c.getString(nameCol) ?: ""),
++                        "size" to size,
++                    )
++                )
++            }
++        }
++        // Same byte size is a strong duplicate hint; groups are shown to the
++        // user who chooses what to trash, nothing is deleted automatically.
++        return bySize.values
++            .filter { it.size > 1 }
++            .sortedByDescending { it.size }
++            .take(200)
++            .flatMap { group -> group.map { it + ("group" to group.size) } }
++            .take(1000)
++    }
++
++    private fun trimVideo(activity: Activity, uri: Uri, startMs: Long, endMs: Long): String {
++        val extractor = MediaExtractor()
++        extractor.setDataSource(activity, uri, null)
++        val temp = File(activity.cacheDir, "amar_trim_${System.currentTimeMillis()}.mp4")
++        val muxer = MediaMuxer(temp.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
++        val trackMap = mutableMapOf<Int, Int>()
++        var maxBuffer = 1024 * 1024
++        for (i in 0 until extractor.trackCount) {
++            val format = extractor.getTrackFormat(i)
++            val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
++            if (mime.startsWith("video/") || mime.startsWith("audio/")) {
++                extractor.selectTrack(i)
++                trackMap[i] = muxer.addTrack(format)
++                if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
++                    maxBuffer = maxOf(maxBuffer, format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE))
++                }
++            }
++        }
++        check(trackMap.isNotEmpty()) { "no tracks" }
++        try {
++            val retriever = MediaMetadataRetriever()
++            retriever.setDataSource(activity, uri)
++            val rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
++            if (rotation != 0) muxer.setOrientationHint(rotation)
++            retriever.release()
++        } catch (_: Exception) {}
++
++        extractor.seekTo(startMs * 1000, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
++        muxer.start()
++        val buffer = ByteBuffer.allocate(maxBuffer)
++        val info = android.media.MediaCodec.BufferInfo()
++        var firstPts = -1L
++        try {
++            while (true) {
++                val track = extractor.sampleTrackIndex
++                if (track < 0) break
++                val pts = extractor.sampleTime
++                if (pts < 0 || (endMs > 0 && pts > endMs * 1000)) break
++                val size = extractor.readSampleData(buffer, 0)
++                if (size < 0) break
++                if (firstPts < 0) firstPts = pts
++                val outTrack = trackMap[track]
++                if (outTrack != null) {
++                    info.offset = 0
++                    info.size = size
++                    info.presentationTimeUs = maxOf(0L, pts - firstPts)
++                    info.flags = if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
++                        android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME
++                    } else 0
++                    muxer.writeSampleData(outTrack, buffer, info)
++                }
++                extractor.advance()
++            }
++        } finally {
++            try { muxer.stop() } catch (_: Exception) {}
++            muxer.release()
++            extractor.release()
++        }
++        val name = "amar_trim_${System.currentTimeMillis()}.mp4"
++        val values = ContentValues().apply {
++            put(MediaStore.Video.Media.DISPLAY_NAME, name)
++            put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
++            if (Build.VERSION.SDK_INT >= 29) {
++                put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Amar Gallery")
++                put(MediaStore.Video.Media.IS_PENDING, 1)
++            }
++        }
++        val outUri = activity.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
++            ?: throw IllegalStateException("insert failed")
++        activity.contentResolver.openOutputStream(outUri)?.use { out ->
++            temp.inputStream().use { it.copyTo(out) }
++        } ?: throw IllegalStateException("open failed")
++        if (Build.VERSION.SDK_INT >= 29) {
++            values.clear()
++            values.put(MediaStore.Video.Media.IS_PENDING, 0)
++            activity.contentResolver.update(outUri, values, null, null)
++        }
++        temp.delete()
++        return outUri.toString()
++    }
++
++    private fun makePdf(activity: Activity, paths: List<String>): String {
++        check(paths.isNotEmpty()) { "no images" }
++        val document = PdfDocument()
++        val pageWidth = 595
++        val pageHeight = 842
++        paths.forEachIndexed { index, path ->
++            val bitmap = BitmapFactory.decodeFile(path) ?: return@forEachIndexed
++            val page = document.startPage(
++                PdfDocument.PageInfo.Builder(pageWidth, pageHeight, index + 1).create()
++            )
++            val scale = minOf(pageWidth.toFloat() / bitmap.width, pageHeight.toFloat() / bitmap.height)
++            val w = bitmap.width * scale
++            val h = bitmap.height * scale
++            val left = (pageWidth - w) / 2
++            val top = (pageHeight - h) / 2
++            page.canvas.drawBitmap(bitmap, null, RectF(left, top, left + w, top + h), Paint(Paint.FILTER_BITMAP_FLAG))
++            document.finishPage(page)
++            bitmap.recycle()
++        }
++        val name = "amar_${System.currentTimeMillis()}.pdf"
++        val result: String
++        if (Build.VERSION.SDK_INT >= 29) {
++            val values = ContentValues().apply {
++                put(MediaStore.Downloads.DISPLAY_NAME, name)
++                put(MediaStore.Downloads.MIME_TYPE, "application/pdf")
++                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOCUMENTS + "/Amar Gallery")
++                put(MediaStore.Downloads.IS_PENDING, 1)
++            }
++            val uri = activity.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
++                ?: throw IllegalStateException("insert failed")
++            activity.contentResolver.openOutputStream(uri)?.use { document.writeTo(it) }
++                ?: throw IllegalStateException("open failed")
++            values.clear()
++            values.put(MediaStore.Downloads.IS_PENDING, 0)
++            activity.contentResolver.update(uri, values, null, null)
++            result = uri.toString()
++        } else {
++            val dir = File(activity.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS), "Amar Gallery").apply { mkdirs() }
++            val file = File(dir, name)
++            file.outputStream().use { document.writeTo(it) }
++            result = file.absolutePath
++        }
++        document.close()
++        return result
++    }
++
++    private fun saveToPictures(activity: Activity, file: File): String {
++        val mime = when (file.extension.lowercase()) {
++            "png" -> "image/png"
++            "webp" -> "image/webp"
++            else -> "image/jpeg"
++        }
++        val values = ContentValues().apply {
++            put(MediaStore.Images.Media.DISPLAY_NAME, file.name)
++            put(MediaStore.Images.Media.MIME_TYPE, mime)
++            if (Build.VERSION.SDK_INT >= 29) {
++                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Amar Gallery")
++                put(MediaStore.Images.Media.IS_PENDING, 1)
++            }
++        }
++        val uri = activity.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
++            ?: throw IllegalStateException("insert failed")
++        activity.contentResolver.openOutputStream(uri)?.use { out ->
++            file.inputStream().use { it.copyTo(out) }
++        } ?: throw IllegalStateException("open failed")
++        if (Build.VERSION.SDK_INT >= 29) {
++            values.clear()
++            values.put(MediaStore.Images.Media.IS_PENDING, 0)
++            activity.contentResolver.update(uri, values, null, null)
++        }
++        return uri.toString()
++    }
++}
 diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt b/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt
-index de6d970..a814e55 100644
+index de6d970..f5a6868 100644
 --- a/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt
 +++ b/android/app/src/main/kotlin/deckers/thibault/aves/MainActivity.kt
 @@ -5,13 +5,17 @@ import android.app.KeyguardManager
@@ -157,7 +644,7 @@ index de6d970..a814e55 100644
  
          ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { view, windowInsets ->
              val insets = ViewCompat.onApplyWindowInsets(view, windowInsets)
-@@ -178,6 +192,127 @@ open class MainActivity : FlutterFragmentActivity() {
+@@ -178,6 +192,130 @@ open class MainActivity : FlutterFragmentActivity() {
          MethodChannel(messenger, WallpaperHandler.CHANNEL).setMethodCallHandler(WallpaperHandler(this))
          // - need Activity
          MethodChannel(messenger, AppProfileHandler.CHANNEL).setMethodCallHandler(AppProfileHandler(this))
@@ -282,9 +769,20 @@ index de6d970..a814e55 100644
 +                else -> result.notImplemented()
 +            }
 +        }
++        MethodChannel(messenger, AmarTools.CHANNEL).setMethodCallHandler { call, result ->
++            AmarTools.handle(this, call, result)
++        }
          MethodChannel(messenger, WindowHandler.CHANNEL).setMethodCallHandler(ActivityWindowHandler(this))
  
          // result streaming: dart -> platform ->->-> dart
+@@ -347,6 +485,7 @@ open class MainActivity : FlutterFragmentActivity() {
+         Log.i(LOG_TAG, "onActivityResult requestCode=$requestCode resultCode=$resultCode data=$data")
+         logExtras(data, "onActivityResult")
+         super.onActivityResult(requestCode, resultCode, data)
++        if (AmarTools.onActivityResult(this, requestCode, resultCode, data)) return
+         when (requestCode) {
+             DOCUMENT_TREE_ACCESS_REQUEST -> onDocumentTreeAccessResult(requestCode, resultCode, data)
+             SCOPED_STORAGE_PERMISSION_REQUEST -> onScopedStoragePermissionResult(resultCode)
 diff --git a/android/app/src/main/kotlin/deckers/thibault/aves/ScreenshotGuard.kt b/android/app/src/main/kotlin/deckers/thibault/aves/ScreenshotGuard.kt
 new file mode 100644
 index 0000000..98ddd08
@@ -7632,7 +8130,7 @@ index 0000000..bc77081
 +  }
 +}
 diff --git a/lib/widgets/navigation/drawer/app_drawer.dart b/lib/widgets/navigation/drawer/app_drawer.dart
-index 6108d9e..5cf4298 100644
+index 6108d9e..b6c296c 100644
 --- a/lib/widgets/navigation/drawer/app_drawer.dart
 +++ b/lib/widgets/navigation/drawer/app_drawer.dart
 @@ -11,12 +11,10 @@ import 'package:aves/model/source/tag.dart';
@@ -7648,7 +8146,15 @@ index 6108d9e..5cf4298 100644
  import 'package:aves/widgets/common/extensions/build_context.dart';
  import 'package:aves/widgets/common/extensions/media_query.dart';
  import 'package:aves/widgets/common/identity/aves_logo.dart';
-@@ -164,7 +162,6 @@ class _AppDrawerState extends State<AppDrawer> with WidgetsBindingObserver {
+@@ -32,6 +30,7 @@ import 'package:aves/widgets/navigation/drawer/page_nav_tile.dart';
+ import 'package:aves/widgets/navigation/drawer/tile.dart';
+ import 'package:aves/widgets/navigation/nav_item.dart';
+ import 'package:aves/widgets/settings/settings_page.dart';
++import 'package:aves/widgets/tools/amar_tools.dart';
+ import 'package:aves_model/aves_model.dart';
+ import 'package:aves_utils/aves_utils.dart';
+ import 'package:collection/collection.dart';
+@@ -164,7 +163,6 @@ class _AppDrawerState extends State<AppDrawer> with WidgetsBindingObserver {
  
    Widget _buildHeader(BuildContext context) {
      final l10n = context.l10n;
@@ -7656,7 +8162,7 @@ index 6108d9e..5cf4298 100644
  
      Future<void> goTo(String routeName, WidgetBuilder pageBuilder) async {
        Navigator.maybeOf(context)?.pop();
-@@ -177,15 +174,16 @@ class _AppDrawerState extends State<AppDrawer> with WidgetsBindingObserver {
+@@ -177,15 +175,16 @@ class _AppDrawerState extends State<AppDrawer> with WidgetsBindingObserver {
        );
      }
  
@@ -7676,7 +8182,7 @@ index 6108d9e..5cf4298 100644
        child: SafeArea(
          bottom: false,
          child: OutlinedButtonTheme(
-@@ -201,25 +199,14 @@ class _AppDrawerState extends State<AppDrawer> with WidgetsBindingObserver {
+@@ -201,25 +200,14 @@ class _AppDrawerState extends State<AppDrawer> with WidgetsBindingObserver {
              crossAxisAlignment: .start,
              children: [
                const SizedBox(height: 6),
@@ -7705,6 +8211,19 @@ index 6108d9e..5cf4298 100644
                    ],
                  ),
                ),
+@@ -243,6 +231,12 @@ class _AppDrawerState extends State<AppDrawer> with WidgetsBindingObserver {
+                     icon: const Icon(AIcons.settings),
+                     label: Text(l10n.drawerSettingsButton),
+                   ),
++                  OutlinedButton.icon(
++                    onPressed: () => goTo(AmarToolsPage.routeName, (_) => const AmarToolsPage()),
++                    style: drawerButtonStyle,
++                    icon: const Icon(Icons.handyman_outlined),
++                    label: const Text('টুলস'),
++                  ),
+                 ],
+               ),
+               FutureBuilder<List<Object>>(
 diff --git a/lib/widgets/settings/screenshot_guard/screenshot_guard.dart b/lib/widgets/settings/screenshot_guard/screenshot_guard.dart
 new file mode 100644
 index 0000000..0798e8c
@@ -8114,6 +8633,820 @@ index 0000000..4fa4682
 +    onTap: checkForAmarUpdate,
 +  );
 +}
+diff --git a/lib/widgets/tools/amar_tools.dart b/lib/widgets/tools/amar_tools.dart
+new file mode 100644
+index 0000000..4f523f5
+--- /dev/null
++++ b/lib/widgets/tools/amar_tools.dart
+@@ -0,0 +1,808 @@
++import 'dart:async';
++import 'dart:io';
++import 'dart:math' as math;
++import 'dart:ui' as ui;
++
++import 'package:flutter/services.dart';
++import 'package:local_auth/local_auth.dart';
++import 'package:material_ui/material_ui.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++// Amar Gallery tools (owner: মোঃ মিলন মিয়া).
++// Private vault (PIN + fingerprint), duplicate finder, collage,
++// video trim, OCR, image-to-PDF. Gmail/Drive backup needs the
++// owner's own Google OAuth setup, so it is shown honestly as
++// not yet active instead of pretending to work.
++
++const _channel = MethodChannel('amar/tools');
++const _editorChannel = MethodChannel('amar/photo_editor');
++
++String _bn(Object n) {
++  const digits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
++  return n.toString().split('').map((c) {
++    final i = int.tryParse(c);
++    return i == null ? c : digits[i];
++  }).join();
++}
++
++String _sizeText(int bytes) {
++  if (bytes >= 1024 * 1024) return '${_bn((bytes / (1024 * 1024)).toStringAsFixed(1))} MB';
++  return '${_bn((bytes / 1024).round())} KB';
++}
++
++void _snack(BuildContext context, String message) {
++  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
++}
++
++Future<List<String>> _pickImages() async {
++  final result = await _channel.invokeListMethod<String>('pickImages');
++  return result ?? [];
++}
++
++class AmarToolsPage extends StatelessWidget {
++  static const routeName = '/amar-tools';
++  const AmarToolsPage({super.key});
++
++  @override
++  Widget build(BuildContext context) {
++    final items = <(IconData, String, String, Widget)>[
++      (Icons.lock, 'প্রাইভেট ভল্ট', 'PIN আর ফিঙ্গারপ্রিন্টে গোপন ছবি', const _VaultPage()),
++      (Icons.content_copy, 'ডুপ্লিকেট ছবি', 'একই ছবি বারবার থাকলে খুঁজে বের করো', const _DuplicatesPage()),
++      (Icons.grid_view, 'কোলাজ', 'অনেক ছবি একসাথে সাজাও', const _CollagePage()),
++      (Icons.content_cut, 'ভিডিও কাটো', 'ভিডিওর দরকারি অংশটুকু রাখো', const _TrimPage()),
++      (Icons.text_fields, 'ছবি থেকে লেখা', 'ছবির লেখা তুলে কপি করো', const _OcrPage()),
++      (Icons.picture_as_pdf, 'ছবি থেকে PDF', 'ছবি দিয়ে PDF ফাইল বানাও', const _PdfPage()),
++    ];
++    return Scaffold(
++      appBar: AppBar(title: const Text('টুলস')),
++      body: ListView(
++        children: [
++          for (final (icon, title, subtitle, page) in items)
++            ListTile(
++              leading: Icon(icon),
++              title: Text(title),
++              subtitle: Text(subtitle),
++              trailing: const Icon(Icons.chevron_right),
++              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page)),
++            ),
++          const Divider(),
++          ListTile(
++            leading: const Icon(Icons.cloud_upload_outlined),
++            title: const Text('Gmail লগইন + Drive ব্যাকআপ'),
++            subtitle: const Text('এখনো চালু হয়নি'),
++            trailing: const Icon(Icons.info_outline),
++            onTap: () => showDialog<void>(
++              context: context,
++              builder: (context) => AlertDialog(
++                title: const Text('Gmail + Drive ব্যাকআপ'),
++                content: const Text(
++                  'এটা চালু করতে মালিকের নিজের Google অ্যাকাউন্টে সেটআপ লাগবে '
++                  '(Google Cloud-এ অ্যাপ নিবন্ধন)। সেটআপ শেষ হলেই এখানে Gmail দিয়ে '
++                  'লগইন আর Drive-এ ছবি ব্যাকআপ চালু হবে। এখনো চালু হয়নি, '
++                  'তাই ভুয়া বোতাম রাখা হয়নি।',
++                ),
++                actions: [
++                  TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('বুঝেছি')),
++                ],
++              ),
++            ),
++          ),
++        ],
++      ),
++    );
++  }
++}
++
++// ---------------------------------------------------------------- vault
++
++class _VaultPage extends StatefulWidget {
++  const _VaultPage();
++  @override
++  State<_VaultPage> createState() => _VaultPageState();
++}
++
++class _VaultPageState extends State<_VaultPage> {
++  static const _pinKey = 'amar_vault_pin_hash';
++  bool _loading = true;
++  bool _hasPin = false;
++  bool _unlocked = false;
++  List<String> _files = [];
++  final _pinController = TextEditingController();
++
++  @override
++  void initState() {
++    super.initState();
++    _init();
++  }
++
++  @override
++  void dispose() {
++    _pinController.dispose();
++    super.dispose();
++  }
++
++  String _hash(String pin) {
++    // Light obfuscation only; the real protection is the app-private
++    // storage plus the PIN/fingerprint gate.
++    var h = 0x811c9dc5;
++    for (final c in 'amar-vault:$pin'.codeUnits) {
++      h = ((h ^ c) * 0x01000193) & 0xffffffff;
++    }
++    return h.toRadixString(16);
++  }
++
++  Future<void> _init() async {
++    final prefs = await SharedPreferences.getInstance();
++    if (!mounted) return;
++    setState(() {
++      _hasPin = prefs.containsKey(_pinKey);
++      _loading = false;
++    });
++  }
++
++  Future<void> _loadFiles() async {
++    final files = await _channel.invokeListMethod<String>('vaultList') ?? [];
++    if (mounted) setState(() => _files = files);
++  }
++
++  Future<void> _setPin() async {
++    final pin = _pinController.text.trim();
++    if (pin.length < 4) {
++      _snack(context, 'কমপক্ষে ৪ সংখ্যার PIN দাও');
++      return;
++    }
++    final prefs = await SharedPreferences.getInstance();
++    await prefs.setString(_pinKey, _hash(pin));
++    _pinController.clear();
++    setState(() {
++      _hasPin = true;
++      _unlocked = true;
++    });
++    await _loadFiles();
++  }
++
++  Future<void> _unlockWithPin() async {
++    final prefs = await SharedPreferences.getInstance();
++    if (prefs.getString(_pinKey) == _hash(_pinController.text.trim())) {
++      _pinController.clear();
++      setState(() => _unlocked = true);
++      await _loadFiles();
++    } else {
++      _snack(context, 'PIN ভুল হয়েছে');
++    }
++  }
++
++  Future<void> _unlockWithFingerprint() async {
++    try {
++      final ok = await LocalAuthentication().authenticate(
++        localizedReason: 'ভল্ট খুলতে ফিঙ্গারপ্রিন্ট দাও',
++      );
++      if (ok && mounted) {
++        setState(() => _unlocked = true);
++        await _loadFiles();
++      }
++    } on PlatformException {
++      if (mounted) _snack(context, 'ফিঙ্গারপ্রিন্ট কাজ করেনি, PIN দাও');
++    }
++  }
++
++  Future<void> _addPhotos() async {
++    final paths = await _pickImages();
++    for (final path in paths) {
++      await _channel.invokeMethod<String>('vaultImport', {'path': path});
++    }
++    if (paths.isNotEmpty && mounted) {
++      _snack(context, '${_bn(paths.length)}টা ছবি ভল্টে রাখা হয়েছে');
++    }
++    await _loadFiles();
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    if (_loading) {
++      return Scaffold(
++        appBar: AppBar(title: const Text('প্রাইভেট ভল্ট')),
++        body: const Center(child: CircularProgressIndicator()),
++      );
++    }
++    if (!_unlocked) {
++      return Scaffold(
++        appBar: AppBar(title: const Text('প্রাইভেট ভল্ট')),
++        body: Padding(
++          padding: const EdgeInsets.all(24),
++          child: Column(
++            mainAxisAlignment: MainAxisAlignment.center,
++            children: [
++              const Icon(Icons.lock, size: 56),
++              const SizedBox(height: 16),
++              Text(
++                _hasPin ? 'PIN দিয়ে ভল্ট খোলো' : 'প্রথমে একটা PIN বসাও',
++                style: Theme.of(context).textTheme.titleMedium,
++              ),
++              const SizedBox(height: 16),
++              TextField(
++                controller: _pinController,
++                keyboardType: TextInputType.number,
++                obscureText: true,
++                maxLength: 8,
++                decoration: const InputDecoration(
++                  labelText: 'PIN',
++                  border: OutlineInputBorder(),
++                ),
++              ),
++              const SizedBox(height: 8),
++              FilledButton(
++                onPressed: _hasPin ? _unlockWithPin : _setPin,
++                child: Text(_hasPin ? 'খোলো' : 'PIN বসাও'),
++              ),
++              if (_hasPin) ...[
++                const SizedBox(height: 12),
++                OutlinedButton.icon(
++                  onPressed: _unlockWithFingerprint,
++                  icon: const Icon(Icons.fingerprint),
++                  label: const Text('ফিঙ্গারপ্রিন্টে খোলো'),
++                ),
++              ],
++            ],
++          ),
++        ),
++      );
++    }
++    return Scaffold(
++      appBar: AppBar(
++        title: const Text('প্রাইভেট ভল্ট'),
++        actions: [
++          IconButton(
++            icon: const Icon(Icons.lock_outline),
++            tooltip: 'বন্ধ করো',
++            onPressed: () => setState(() => _unlocked = false),
++          ),
++        ],
++      ),
++      body: _files.isEmpty
++          ? const Center(child: Text('ভল্ট খালি। নিচের বোতামে ছবি যোগ করো।'))
++          : GridView.builder(
++              padding: const EdgeInsets.all(8),
++              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
++                crossAxisCount: 3,
++                mainAxisSpacing: 8,
++                crossAxisSpacing: 8,
++              ),
++              itemCount: _files.length,
++              itemBuilder: (context, i) {
++                final path = _files[i];
++                return GestureDetector(
++                  onLongPress: () => _fileActions(path),
++                  onTap: () => Navigator.of(context).push(
++                    MaterialPageRoute(
++                      builder: (_) => Scaffold(
++                        appBar: AppBar(title: const Text('ভল্টের ছবি')),
++                        body: Center(child: InteractiveViewer(child: Image.file(File(path)))),
++                      ),
++                    ),
++                  ),
++                  child: Image.file(File(path), fit: BoxFit.cover),
++                );
++              },
++            ),
++      floatingActionButton: FloatingActionButton.extended(
++        onPressed: _addPhotos,
++        icon: const Icon(Icons.add_photo_alternate),
++        label: const Text('ছবি যোগ করো'),
++      ),
++    );
++  }
++
++  void _fileActions(String path) {
++    showModalBottomSheet<void>(
++      context: context,
++      builder: (sheetContext) => SafeArea(
++        child: Column(
++          mainAxisSize: MainAxisSize.min,
++          children: [
++            ListTile(
++              leading: const Icon(Icons.outbox),
++              title: const Text('ভল্ট থেকে বের করে গ্যালারিতে রাখো'),
++              onTap: () async {
++                Navigator.of(sheetContext).pop();
++                await _channel.invokeMethod<String>('vaultExport', {'path': path});
++                if (mounted) _snack(context, 'গ্যালারিতে রাখা হয়েছে');
++                await _loadFiles();
++              },
++            ),
++            ListTile(
++              leading: const Icon(Icons.delete_outline),
++              title: const Text('মুছে ফেলো'),
++              onTap: () async {
++                Navigator.of(sheetContext).pop();
++                await _channel.invokeMethod<bool>('vaultDelete', {'path': path});
++                await _loadFiles();
++              },
++            ),
++          ],
++        ),
++      ),
++    );
++  }
++}
++
++// ------------------------------------------------------------ duplicates
++
++class _DuplicatesPage extends StatefulWidget {
++  const _DuplicatesPage();
++  @override
++  State<_DuplicatesPage> createState() => _DuplicatesPageState();
++}
++
++class _DuplicatesPageState extends State<_DuplicatesPage> {
++  bool _loading = true;
++  List<Map<dynamic, dynamic>> _items = [];
++  final Set<String> _selected = {};
++
++  @override
++  void initState() {
++    super.initState();
++    _scan();
++  }
++
++  Future<void> _scan() async {
++    setState(() => _loading = true);
++    try {
++      final result = await _channel.invokeListMethod<Map<dynamic, dynamic>>('duplicates') ?? [];
++      if (mounted) {
++        setState(() {
++          _items = result;
++          _selected.clear();
++          _loading = false;
++        });
++      }
++    } on PlatformException {
++      if (mounted) {
++        setState(() => _loading = false);
++        _snack(context, 'খোঁজা যায়নি। ছবির অনুমতি আছে কিনা দেখো।');
++      }
++    }
++  }
++
++  Future<void> _trashSelected() async {
++    if (_selected.isEmpty) return;
++    final ok = await _channel.invokeMethod<bool>('trashUris', {'uris': _selected.toList()});
++    if (!mounted) return;
++    _snack(context, ok == true ? 'ট্র্যাশে পাঠানো হয়েছে, ফেরত আনা যাবে' : 'ট্র্যাশে পাঠানো হয়নি');
++    if (ok == true) await _scan();
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    return Scaffold(
++      appBar: AppBar(
++        title: const Text('ডুপ্লিকেট ছবি'),
++        actions: [
++          IconButton(icon: const Icon(Icons.refresh), onPressed: _scan),
++        ],
++      ),
++      body: _loading
++          ? const Center(child: CircularProgressIndicator())
++          : _items.isEmpty
++              ? const Center(child: Text('ডুপ্লিকেট ছবি পাওয়া যায়নি'))
++              : Column(
++                  children: [
++                    Padding(
++                      padding: const EdgeInsets.all(16),
++                      child: Text(
++                        'একই আকারের ছবিগুলো দেখানো হয়েছে। যেগুলো মুছতে চাও টিক দাও, '
++                        'তারপর ট্র্যাশে পাঠাও। নিজে থেকে কিছু মোছা হবে না।',
++                      ),
++                    ),
++                    Expanded(
++                      child: ListView.builder(
++                        itemCount: _items.length,
++                        itemBuilder: (context, i) {
++                          final item = _items[i];
++                          final uri = item['uri'] as String;
++                          final size = (item['size'] as num).toInt();
++                          return CheckboxListTile(
++                            value: _selected.contains(uri),
++                            onChanged: (v) => setState(() {
++                              if (v == true) {
++                                _selected.add(uri);
++                              } else {
++                                _selected.remove(uri);
++                              }
++                            }),
++                            title: Text(item['name'] as String? ?? ''),
++                            subtitle: Text(_sizeText(size)),
++                          );
++                        },
++                      ),
++                    ),
++                    Padding(
++                      padding: const EdgeInsets.all(16),
++                      child: FilledButton.icon(
++                        onPressed: _selected.isEmpty ? null : _trashSelected,
++                        icon: const Icon(Icons.delete_outline),
++                        label: Text('টিক দেওয়া ${_bn(_selected.length)}টা ট্র্যাশে পাঠাও'),
++                      ),
++                    ),
++                  ],
++                ),
++    );
++  }
++}
++
++// --------------------------------------------------------------- collage
++
++class _CollagePage extends StatefulWidget {
++  const _CollagePage();
++  @override
++  State<_CollagePage> createState() => _CollagePageState();
++}
++
++class _CollagePageState extends State<_CollagePage> {
++  List<String> _paths = [];
++  int _columns = 2;
++  bool _saving = false;
++
++  Future<void> _pick() async {
++    final paths = await _pickImages();
++    if (paths.isNotEmpty && mounted) setState(() => _paths = paths);
++  }
++
++  Future<void> _save() async {
++    if (_paths.isEmpty || _saving) return;
++    setState(() => _saving = true);
++    try {
++      const cell = 800;
++      const gap = 12;
++      final rows = (_paths.length / _columns).ceil();
++      final width = _columns * cell + (_columns + 1) * gap;
++      final height = rows * cell + (rows + 1) * gap;
++      final recorder = ui.PictureRecorder();
++      final canvas = Canvas(recorder);
++      canvas.drawRect(
++        Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
++        Paint()..color = Colors.white,
++      );
++      for (var i = 0; i < _paths.length; i++) {
++        final bytes = await File(_paths[i]).readAsBytes();
++        final codec = await ui.instantiateImageCodec(bytes, targetWidth: cell, targetHeight: cell);
++        final frame = await codec.getNextFrame();
++        final image = frame.image;
++        final col = i % _columns;
++        final row = i ~/ _columns;
++        final dst = Rect.fromLTWH(
++          (gap + col * (cell + gap)).toDouble(),
++          (gap + row * (cell + gap)).toDouble(),
++          cell.toDouble(),
++          cell.toDouble(),
++        );
++        final scale = math.max(cell / image.width, cell / image.height);
++        final srcW = cell / scale;
++        final srcH = cell / scale;
++        final src = Rect.fromLTWH((image.width - srcW) / 2, (image.height - srcH) / 2, srcW, srcH);
++        canvas.drawImageRect(image, src, dst, Paint()..filterQuality = FilterQuality.high);
++        image.dispose();
++      }
++      final picture = recorder.endRecording();
++      final rendered = await picture.toImage(width, height);
++      final byteData = await rendered.toByteData(format: ui.ImageByteFormat.png);
++      rendered.dispose();
++      if (byteData == null) throw StateError('render failed');
++      await _editorChannel.invokeMethod<String>('saveImage', {
++        'bytes': byteData.buffer.asUint8List(),
++        'name': 'amar_collage_${DateTime.now().millisecondsSinceEpoch}.jpg',
++      });
++      if (mounted) _snack(context, 'কোলাজ সেভ হয়েছে, গ্যালারিতে দেখো');
++    } catch (_) {
++      if (mounted) _snack(context, 'কোলাজ সেভ হয়নি, আবার চেষ্টা করো');
++    } finally {
++      if (mounted) setState(() => _saving = false);
++    }
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    return Scaffold(
++      appBar: AppBar(title: const Text('কোলাজ')),
++      body: Padding(
++        padding: const EdgeInsets.all(16),
++        child: Column(
++          crossAxisAlignment: CrossAxisAlignment.stretch,
++          children: [
++            OutlinedButton.icon(
++              onPressed: _pick,
++              icon: const Icon(Icons.photo_library_outlined),
++              label: Text(_paths.isEmpty ? 'ছবি বেছে নাও' : '${_bn(_paths.length)}টা ছবি বেছে নেওয়া হয়েছে'),
++            ),
++            const SizedBox(height: 16),
++            Row(
++              children: [
++                const Text('এক সারিতে ছবি:'),
++                const SizedBox(width: 12),
++                for (final n in [2, 3, 4])
++                  Padding(
++                    padding: const EdgeInsets.only(right: 8),
++                    child: ChoiceChip(
++                      label: Text(_bn(n)),
++                      selected: _columns == n,
++                      onSelected: (_) => setState(() => _columns = n),
++                    ),
++                  ),
++              ],
++            ),
++            const SizedBox(height: 16),
++            if (_paths.isNotEmpty)
++              Expanded(
++                child: GridView.builder(
++                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
++                    crossAxisCount: _columns,
++                    mainAxisSpacing: 6,
++                    crossAxisSpacing: 6,
++                  ),
++                  itemCount: _paths.length,
++                  itemBuilder: (context, i) => Image.file(File(_paths[i]), fit: BoxFit.cover),
++                ),
++              )
++            else
++              const Expanded(child: Center(child: Text('ছবি বেছে নিলে এখানে দেখা যাবে'))),
++            FilledButton.icon(
++              onPressed: _paths.isEmpty || _saving ? null : _save,
++              icon: const Icon(Icons.save_outlined),
++              label: Text(_saving ? 'সেভ হচ্ছে…' : 'কোলাজ সেভ করো'),
++            ),
++          ],
++        ),
++      ),
++    );
++  }
++}
++
++// ------------------------------------------------------------------ trim
++
++class _TrimPage extends StatefulWidget {
++  const _TrimPage();
++  @override
++  State<_TrimPage> createState() => _TrimPageState();
++}
++
++class _TrimPageState extends State<_TrimPage> {
++  String? _uri;
++  String _name = '';
++  double _durationSec = 0;
++  double _startSec = 0;
++  double _endSec = 0;
++  bool _working = false;
++
++  String _timeText(double sec) {
++    final s = sec.round();
++    return '${_bn(s ~/ 60)}:${_bn((s % 60).toString().padLeft(2, '0'))}';
++  }
++
++  Future<void> _pick() async {
++    final result = await _channel.invokeMapMethod<String, dynamic>('pickVideo');
++    if (result == null || !mounted) return;
++    final durationMs = (result['durationMs'] as num?)?.toDouble() ?? 0;
++    setState(() {
++      _uri = result['uri'] as String?;
++      _name = result['name'] as String? ?? 'ভিডিও';
++      _durationSec = durationMs / 1000;
++      _startSec = 0;
++      _endSec = _durationSec;
++    });
++  }
++
++  Future<void> _trim() async {
++    if (_uri == null || _working) return;
++    setState(() => _working = true);
++    try {
++      await _channel.invokeMethod<String>('trimVideo', {
++        'uri': _uri,
++        'startMs': (_startSec * 1000).round(),
++        'endMs': (_endSec * 1000).round(),
++      });
++      if (mounted) _snack(context, 'কাটা ভিডিও সেভ হয়েছে, গ্যালারিতে দেখো');
++    } on PlatformException {
++      if (mounted) _snack(context, 'ভিডিও কাটা যায়নি, অন্য ভিডিও দিয়ে দেখো');
++    } finally {
++      if (mounted) setState(() => _working = false);
++    }
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    return Scaffold(
++      appBar: AppBar(title: const Text('ভিডিও কাটো')),
++      body: Padding(
++        padding: const EdgeInsets.all(16),
++        child: Column(
++          crossAxisAlignment: CrossAxisAlignment.stretch,
++          children: [
++            OutlinedButton.icon(
++              onPressed: _pick,
++              icon: const Icon(Icons.video_library_outlined),
++              label: Text(_uri == null ? 'ভিডিও বেছে নাও' : _name),
++            ),
++            if (_uri != null && _durationSec > 0) ...[
++              const SizedBox(height: 24),
++              Text('শুরু: ${_timeText(_startSec)}'),
++              Slider(
++                value: _startSec,
++                max: _durationSec,
++                onChanged: (v) => setState(() {
++                  _startSec = v;
++                  if (_endSec < v) _endSec = v;
++                }),
++              ),
++              Text('শেষ: ${_timeText(_endSec)}'),
++              Slider(
++                value: _endSec,
++                max: _durationSec,
++                onChanged: (v) => setState(() {
++                  _endSec = v;
++                  if (_startSec > v) _startSec = v;
++                }),
++              ),
++              Text('থাকবে: ${_timeText(_endSec - _startSec)}'),
++              const SizedBox(height: 16),
++              FilledButton.icon(
++                onPressed: _working || _endSec <= _startSec ? null : _trim,
++                icon: const Icon(Icons.content_cut),
++                label: Text(_working ? 'কাটা হচ্ছে…' : 'এই অংশটুকু সেভ করো'),
++              ),
++              const SizedBox(height: 8),
++              const Text('আসল ভিডিও নষ্ট হবে না, নতুন ভিডিও সেভ হবে।'),
++            ],
++          ],
++        ),
++      ),
++    );
++  }
++}
++
++// ------------------------------------------------------------------- ocr
++
++class _OcrPage extends StatefulWidget {
++  const _OcrPage();
++  @override
++  State<_OcrPage> createState() => _OcrPageState();
++}
++
++class _OcrPageState extends State<_OcrPage> {
++  String? _path;
++  String _text = '';
++  bool _working = false;
++
++  Future<void> _pickAndRead() async {
++    final paths = await _pickImages();
++    if (paths.isEmpty || !mounted) return;
++    setState(() {
++      _path = paths.first;
++      _working = true;
++      _text = '';
++    });
++    try {
++      final text = await _channel.invokeMethod<String>('ocr', {'path': paths.first}) ?? '';
++      if (mounted) {
++        setState(() => _text = text.trim().isEmpty ? 'এই ছবিতে লেখা পাওয়া যায়নি' : text);
++      }
++    } on PlatformException {
++      if (mounted) {
++        setState(() => _text = 'লেখা তোলা যায়নি। প্রথমবার ইন্টারনেট লাগতে পারে, আবার চেষ্টা করো।');
++      }
++    } finally {
++      if (mounted) setState(() => _working = false);
++    }
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    return Scaffold(
++      appBar: AppBar(title: const Text('ছবি থেকে লেখা')),
++      body: Padding(
++        padding: const EdgeInsets.all(16),
++        child: Column(
++          crossAxisAlignment: CrossAxisAlignment.stretch,
++          children: [
++            OutlinedButton.icon(
++              onPressed: _working ? null : _pickAndRead,
++              icon: const Icon(Icons.photo_outlined),
++              label: const Text('ছবি বেছে নাও'),
++            ),
++            const SizedBox(height: 8),
++            const Text('ইংরেজি আর সংখ্যা ভালো ওঠে। বাংলা লেখা এখনো ঠিকমতো ওঠে না।'),
++            if (_path != null) ...[
++              const SizedBox(height: 16),
++              SizedBox(height: 180, child: Image.file(File(_path!), fit: BoxFit.contain)),
++            ],
++            const SizedBox(height: 16),
++            if (_working) const Center(child: CircularProgressIndicator()),
++            if (_text.isNotEmpty) ...[
++              Expanded(child: SingleChildScrollView(child: SelectableText(_text))),
++              FilledButton.icon(
++                onPressed: () async {
++                  await Clipboard.setData(ClipboardData(text: _text));
++                  if (mounted) _snack(context, 'লেখা কপি হয়েছে');
++                },
++                icon: const Icon(Icons.copy),
++                label: const Text('লেখা কপি করো'),
++              ),
++            ],
++          ],
++        ),
++      ),
++    );
++  }
++}
++
++// ------------------------------------------------------------------- pdf
++
++class _PdfPage extends StatefulWidget {
++  const _PdfPage();
++  @override
++  State<_PdfPage> createState() => _PdfPageState();
++}
++
++class _PdfPageState extends State<_PdfPage> {
++  List<String> _paths = [];
++  bool _working = false;
++
++  Future<void> _pick() async {
++    final paths = await _pickImages();
++    if (paths.isNotEmpty && mounted) setState(() => _paths = paths);
++  }
++
++  Future<void> _make() async {
++    if (_paths.isEmpty || _working) return;
++    setState(() => _working = true);
++    try {
++      await _channel.invokeMethod<String>('makePdf', {'paths': _paths});
++      if (mounted) _snack(context, 'PDF সেভ হয়েছে, Documents/Amar Gallery-তে দেখো');
++    } on PlatformException {
++      if (mounted) _snack(context, 'PDF বানানো যায়নি, আবার চেষ্টা করো');
++    } finally {
++      if (mounted) setState(() => _working = false);
++    }
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    return Scaffold(
++      appBar: AppBar(title: const Text('ছবি থেকে PDF')),
++      body: Padding(
++        padding: const EdgeInsets.all(16),
++        child: Column(
++          crossAxisAlignment: CrossAxisAlignment.stretch,
++          children: [
++            OutlinedButton.icon(
++              onPressed: _pick,
++              icon: const Icon(Icons.photo_library_outlined),
++              label: Text(_paths.isEmpty ? 'ছবি বেছে নাও' : '${_bn(_paths.length)}টা ছবি বেছে নেওয়া হয়েছে'),
++            ),
++            const SizedBox(height: 8),
++            const Text('প্রতিটা ছবি PDF-এর একটা করে পাতা হবে, বেছে নেওয়ার ক্রমে।'),
++            const SizedBox(height: 16),
++            if (_paths.isNotEmpty)
++              Expanded(
++                child: GridView.builder(
++                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
++                    crossAxisCount: 3,
++                    mainAxisSpacing: 6,
++                    crossAxisSpacing: 6,
++                  ),
++                  itemCount: _paths.length,
++                  itemBuilder: (context, i) => Image.file(File(_paths[i]), fit: BoxFit.cover),
++                ),
++              )
++            else
++              const Expanded(child: Center(child: Text('ছবি বেছে নিলে এখানে দেখা যাবে'))),
++            FilledButton.icon(
++              onPressed: _paths.isEmpty || _working ? null : _make,
++              icon: const Icon(Icons.picture_as_pdf),
++              label: Text(_working ? 'বানানো হচ্ছে…' : 'PDF বানাও'),
++            ),
++          ],
++        ),
++      ),
++    );
++  }
++}
 diff --git a/lib/widgets/viewer/action/entry_action_delegate.dart b/lib/widgets/viewer/action/entry_action_delegate.dart
 index 36240c6..69ec5d3 100644
 --- a/lib/widgets/viewer/action/entry_action_delegate.dart
@@ -8184,7 +9517,7 @@ index 9ab0648..d2a1c5c 100644
  
    // side gesture handling by precedence:
 diff --git a/pubspec.yaml b/pubspec.yaml
-index 8384c34..6f12409 100644
+index 8384c34..7f95a3b 100644
 --- a/pubspec.yaml
 +++ b/pubspec.yaml
 @@ -8,12 +8,12 @@ publish_to: none
@@ -8192,7 +9525,7 @@ index 8384c34..6f12409 100644
  # - edit Play Store changelog: /whatsnew/whatsnew-en-US
  # - run `scripts/apply_version_bump.sh`
 -version: 1.15.14+188
-+version: 13.9.0+141
++version: 13.10.0+142
  
  environment:
    # this project bundles Flutter SDK via `flutter_wrapper`

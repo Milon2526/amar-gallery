@@ -7,9 +7,13 @@
 Aves Gallery (deckerst/aves, BSD 3-Clause) ভিত্তি করে বানানো গ্যালারি অ্যাপ,
 Screenshot Guard আর নিজের Photo Edit (crop, rotate, flip, filter, আলো-রং, লেখা, আঁকা) ফিচারসহ। সেভ করলে নতুন ছবি হয়, আসল ছবি নষ্ট হয় না। আসল লেখকের নাম ও লাইসেন্সের লেখা রাখা হয়েছে।
 
+Drawer-এর "টুলস"-এ আছে: প্রাইভেট ভল্ট (PIN + ফিঙ্গারপ্রিন্ট), ডুপ্লিকেট ছবি খোঁজা,
+কোলাজ, ভিডিও কাটা, ছবি থেকে লেখা তোলা (OCR, ইংরেজি/সংখ্যা), ছবি থেকে PDF।
+Gmail লগইন + Drive ব্যাকআপ এখনো চালু হয়নি — মালিকের Google সেটআপ লাগবে।
+
 - App name: Amar Gallery
 - Package: com.milon.amargallery
-- Version: 13.9.0 (141)
+- Version: 13.10.0 (142)
 - Upstream base: deckerst/aves @ d9cf3ea321772c01a1049d02e2c6016b6e497018 (v1.15.14 libre)
 
 ## ডাউনলোড ও আপডেট
