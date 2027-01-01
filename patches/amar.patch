@@ -8096,10 +8096,10 @@ index 2fc285d..9c0c194 100644
    }
 diff --git a/lib/widgets/navigation/amar_swipe_nav.dart b/lib/widgets/navigation/amar_swipe_nav.dart
 new file mode 100644
-index 0000000..2d27d01
+index 0000000..50c3508
 --- /dev/null
 +++ b/lib/widgets/navigation/amar_swipe_nav.dart
-@@ -0,0 +1,202 @@
+@@ -0,0 +1,201 @@
 +import 'dart:async';
 +
 +import 'package:aves/model/filters/favourite.dart';
@@ -8114,8 +8114,9 @@ index 0000000..2d27d01
 +import 'package:provider/provider.dart';
 +import 'package:shared_preferences/shared_preferences.dart';
 +
-+// Amar Gallery: swipe right Photos (0) -> Albums (1) -> Videos (2) ->
-+// Favorites (3); swipe left goes back. Owner request 2027-01-01.
++// Amar Gallery: swipe either way goes to the next tab:
++// Photos (0) -> Albums (1) -> Videos (2) -> Favorites (3) -> Photos.
++// Owner request 2027-01-01.
 +// plus a draggable floating button that jumps to Albums.
 +// The button lives inside the page body, so opening a photo (a new route
 +// pushed on top) hides it, and coming back shows it again.
@@ -8169,14 +8170,12 @@ index 0000000..2d27d01
 +    final duration = DateTime.now().difference(start.$2);
 +    // a clear, quick, mostly-horizontal swipe; ignore the drawer edge
 +    if (start.$1.dx < 28) return;
-+    if (delta.dx.abs() < 70 || delta.dx.abs() < delta.dy.abs() * 1.4) return;
-+    if (duration > const Duration(milliseconds: 700)) return;
++    if (delta.dx.abs() < 50 || delta.dx.abs() < delta.dy.abs() * 1.2) return;
++    if (duration > const Duration(milliseconds: 900)) return;
 +
-+    final isRtl = Directionality.of(context) == TextDirection.rtl;
-+    // swipe right = next page, swipe left = previous page (mirrored in RTL)
-+    final step = (delta.dx > 0) != isRtl ? 1 : -1;
-+    final target = index + step;
-+    if (target < 0 || target >= AmarSwipeNav.sequence.length) return;
++    // owner wants either swipe direction to move to the next tab,
++    // wrapping from Favorites back to Photos
++    final target = (index + 1) % AmarSwipeNav.sequence.length;
 +
 +    final item = AmarSwipeNav.sequence[target];
 +    context.read<PageRoutingInfo>().userTargetItem = item;
